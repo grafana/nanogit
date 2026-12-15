@@ -39,8 +39,9 @@
       "matchPackageNames": [
         "golang.org/x/**"
       ],
+      "enabled": true,
       "groupName": "golang.org/x modules",
-      "description": "Group golang.org/x updates into a single PR instead of one PR per package"
+      "description": "Group golang.org/x updates into a single PR across all workspace modules. enabled=true also covers indirect requirements, which gomod skips by default, so cli/gittest/perf/tests are bumped together with the root"
     }
   ]
 }
