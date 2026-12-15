@@ -31,6 +31,16 @@
       "matchPackageNames": [
         "/^github\\.com/grafana/nanogit/"
       ]
+    },
+    {
+      "matchManagers": [
+        "gomod"
+      ],
+      "matchPackageNames": [
+        "golang.org/x/**"
+      ],
+      "groupName": "golang.org/x modules",
+      "description": "Group golang.org/x updates into a single PR instead of one PR per package"
     }
   ]
 }
