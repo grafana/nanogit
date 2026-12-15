@@ -3,6 +3,17 @@
   "extends": [
     "config:recommended"
   ],
+  "ignorePaths": [
+    "**/node_modules/**",
+    "**/bower_components/**",
+    "**/vendor/**",
+    "**/examples/**",
+    "**/__tests__/**",
+    "**/test/**",
+    "**/__fixtures__/**",
+    "**/.mise/locks/**",
+    "**/.config/mise/locks/**"
+  ],
   "ignoreDeps": [
     "github.com/grafana/nanogit",
     "github.com/grafana/nanogit/cli",
@@ -20,6 +31,17 @@
       "matchPackageNames": [
         "/^github\\.com/grafana/nanogit/"
       ]
+    },
+    {
+      "matchManagers": [
+        "gomod"
+      ],
+      "matchPackageNames": [
+        "golang.org/x/**"
+      ],
+      "enabled": true,
+      "groupName": "golang.org/x modules",
+      "description": "Group golang.org/x updates into a single PR across all workspace modules. enabled=true also covers indirect requirements, which gomod skips by default, so cli/gittest/perf/tests are bumped together with the root"
     }
   ]
 }
