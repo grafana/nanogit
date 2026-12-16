@@ -63,6 +63,11 @@ type CloneOptions struct {
 	// Concurrency are not used, and the object storage in the context is
 	// neither read nor filled.
 	SingleFetch bool
+
+	// StreamBlobs writes each file to disk as it arrives instead of holding a
+	// whole batch in memory, which makes large batches affordable. With
+	// BatchSize 0 the files are split evenly over Concurrency requests.
+	StreamBlobs bool
 }
 
 // CloneResult contains the results of a clone operation.
@@ -193,7 +198,11 @@ func (c *httpClient) Clone(ctx context.Context, opts CloneOptions) (*CloneResult
 	filteredTree, skipped := dropUnsafePaths(filteredTree, logger)
 
 	// Write files to filesystem
-	err = c.writeFilesToDisk(ctx, opts.Path, filteredTree, opts.BatchSize, opts.Concurrency)
+	if opts.StreamBlobs {
+		err = c.writeFilesStreamed(ctx, opts.Path, filteredTree, opts.BatchSize, opts.Concurrency)
+	} else {
+		err = c.writeFilesToDisk(ctx, opts.Path, filteredTree, opts.BatchSize, opts.Concurrency)
+	}
 	if err != nil {
 		return nil, fmt.Errorf("write files to disk: %w", err)
 	}

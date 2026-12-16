@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"path/filepath"
 
 	"github.com/grafana/nanogit/log"
 	"github.com/grafana/nanogit/protocol"
@@ -29,7 +28,8 @@ func (c *httpClient) cloneWhole(ctx context.Context, opts CloneOptions) (*CloneR
 	}
 	defer func() { _ = root.Close() }()
 
-	stream := newCloneStream(ctx, c, root, opts.Hash)
+	stream := newCloneStream(ctx, c, root, opts.Hash, opts.Concurrency)
+	defer func() { _ = stream.files.wait() }()
 	err = c.FetchStream(ctx, client.FetchOptions{
 		NoProgress:       true,
 		Want:             []hash.Hash{opts.Hash},
@@ -67,6 +67,7 @@ type cloneStream struct {
 	ctx    context.Context //nolint:containedctx // lives for one FetchStream call
 	logger log.Logger
 	root   *os.Root
+	files  *fileWriters
 
 	commitHash hash.Hash
 	commit     *protocol.PackfileObject
@@ -76,10 +77,7 @@ type cloneStream struct {
 	mounts map[string][]treeMount
 	// paths maps a blob hash to the safe paths known to use it.
 	paths map[string][]string
-	// written maps a blob hash to one path it was written to, so it can be
-	// read back as a delta base or copied to another path.
-	written map[string]string
-	// done is the set of paths written so far.
+	// done is the set of paths handed to the writers so far.
 	done map[string]bool
 	// held keeps blobs that arrived before any path for them was known.
 	held map[string]*protocol.PackfileObject
@@ -94,17 +92,17 @@ type treeMount struct {
 	isRoot bool
 }
 
-func newCloneStream(ctx context.Context, c *httpClient, root *os.Root, commitHash hash.Hash) *cloneStream {
+func newCloneStream(ctx context.Context, c *httpClient, root *os.Root, commitHash hash.Hash, writers int) *cloneStream {
 	return &cloneStream{
 		client:     c,
 		ctx:        ctx,
 		logger:     log.FromContext(ctx),
 		root:       root,
+		files:      newFileWriters(ctx, root, writers),
 		commitHash: commitHash,
 		trees:      storage.NewInMemoryStorage(ctx),
 		mounts:     make(map[string][]treeMount),
 		paths:      make(map[string][]string),
-		written:    make(map[string]string),
 		done:       make(map[string]bool),
 		held:       make(map[string]*protocol.PackfileObject),
 	}
@@ -212,31 +210,20 @@ func (s *cloneStream) addPath(blobHash hash.Hash, path string) error {
 }
 
 func (s *cloneStream) write(blobHash hash.Hash, path string, data []byte) error {
-	entry := FlatTreeEntry{Path: path, Hash: blobHash, Type: protocol.ObjectTypeBlob}
-	if err := s.client.writeBlobToFile(s.ctx, s.root, entry, data, s.logger); err != nil {
-		return err
-	}
-	s.written[blobHash.String()] = path
 	s.done[path] = true
-	return nil
+	return s.files.write(blobHash.String(), path, data)
 }
 
-// readBack returns the content of a blob already written to disk.
+// readBack returns the content of a blob already handed to the writers.
 func (s *cloneStream) readBack(key string) ([]byte, bool) {
-	path, ok := s.written[key]
-	if !ok {
-		return nil, false
-	}
-	data, err := s.root.ReadFile(filepath.FromSlash(path))
-	if err != nil {
-		s.logger.Debug("Read blob back from disk failed", "path", path, "error", err)
-		return nil, false
-	}
-	return data, true
+	return s.files.read(key)
 }
 
 // finish lists the tree the way Clone always has, and fetches any file the stream did not deliver.
 func (s *cloneStream) finish() error {
+	if err := s.files.wait(); err != nil {
+		return err
+	}
 	if s.commit == nil {
 		return NewObjectNotFoundError(s.commitHash)
 	}

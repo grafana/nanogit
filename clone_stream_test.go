@@ -18,7 +18,7 @@ func newTestCloneStream(t *testing.T, dest string, commitHash hash.Hash) *cloneS
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = root.Close() })
 
-	return newCloneStream(context.Background(), &httpClient{}, root, commitHash)
+	return newCloneStream(context.Background(), &httpClient{}, root, commitHash, 2)
 }
 
 func TestCloneStream(t *testing.T) {
