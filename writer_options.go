@@ -1,6 +1,10 @@
 package nanogit
 
-import "github.com/grafana/nanogit/protocol/signing"
+import (
+	"errors"
+
+	"github.com/grafana/nanogit/protocol/signing"
+)
 
 // PackfileStorageMode defines how packfile objects are stored during staging.
 type PackfileStorageMode int
@@ -25,7 +29,32 @@ type WriterOptions struct {
 	// Default is PackfileStorageAuto.
 	StorageMode PackfileStorageMode
 
-	signer signing.Signer
+	signer   signing.Signer
+	newRef   bool
+	baseTree *FlatTree
+}
+
+// WithNewRef tells the writer that the ref does not exist on the remote yet.
+// The first Push creates it, with the writer's ref hash as the parent commit.
+func WithNewRef() WriterOption {
+	return func(opts *WriterOptions) error {
+		opts.newRef = true
+		return nil
+	}
+}
+
+// WithBaseTree supplies the tree of the writer's base commit, as returned by
+// GetFlatTree for that commit, so the writer does not download it again. The
+// tree must be complete: the writer rejects one whose hashes do not add up to
+// the commit's root tree.
+func WithBaseTree(tree *FlatTree) WriterOption {
+	return func(opts *WriterOptions) error {
+		if tree == nil {
+			return errors.New("base tree is nil")
+		}
+		opts.baseTree = tree
+		return nil
+	}
 }
 
 // WriterOption is a function type for configuring WriterOptions.

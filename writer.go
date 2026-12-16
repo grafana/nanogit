@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 	"sort"
 	"strings"
 
@@ -62,24 +63,45 @@ func (c *httpClient) NewStagedWriter(ctx context.Context, ref Ref, options ...Wr
 
 	ctx, objStorage := storage.FromContextOrInMemory(ctx)
 
-	// Get essential objects - fetch commit, root tree, and flat tree
-	commit, err := c.getCommit(ctx, ref.Hash, false)
-	if err != nil {
-		return nil, fmt.Errorf("get commit %s: %w", ref.Hash.String(), err)
-	}
+	var (
+		commit        *Commit
+		treeObj       *protocol.PackfileObject
+		currentTree   *FlatTree
+		submoduleList []FlatTreeEntry
+	)
+	if opts.baseTree != nil {
+		// Only the commit is read; the trees come from the caller.
+		commit, err = c.getCommit(ctx, ref.Hash, true)
+		if err != nil {
+			return nil, fmt.Errorf("get commit %s: %w", ref.Hash.String(), err)
+		}
+		if err := verifyBaseTree(opts.baseTree, commit.Tree); err != nil {
+			return nil, fmt.Errorf("base tree for commit %s: %w", commit.Hash.String(), err)
+		}
+		// The writer rewrites directory hashes in place, so it works on a copy.
+		currentTree = &FlatTree{Entries: slices.Clone(opts.baseTree.Entries), Hash: commit.Tree}
+		submoduleList = slices.Clone(opts.baseTree.submodules)
+		treeObj = &protocol.PackfileObject{Type: protocol.ObjectTypeTree, Hash: commit.Tree}
+	} else {
+		// Get essential objects - fetch commit, root tree, and flat tree
+		commit, err = c.getCommit(ctx, ref.Hash, false)
+		if err != nil {
+			return nil, fmt.Errorf("get commit %s: %w", ref.Hash.String(), err)
+		}
 
-	treeObj, err := c.getTree(ctx, commit.Tree)
-	if err != nil {
-		return nil, fmt.Errorf("get tree %s: %w", commit.Tree.String(), err)
-	}
+		treeObj, err = c.getTree(ctx, commit.Tree)
+		if err != nil {
+			return nil, fmt.Errorf("get tree %s: %w", commit.Tree.String(), err)
+		}
 
-	// Get the flat tree representation for efficient path-based operations.
-	// We use the internal variant so we also receive the submodule (gitlink)
-	// entries that GetFlatTree filters out — without them the writer would
-	// drop submodules from any rebuilt parent tree (grafana/grafana#123891).
-	currentTree, submoduleList, err := c.getFlatTreeWithSubmodules(ctx, commit.Hash)
-	if err != nil {
-		return nil, fmt.Errorf("get flat tree for commit %s: %w", commit.Hash.String(), err)
+		// Get the flat tree representation for efficient path-based operations.
+		// We use the internal variant so we also receive the submodule (gitlink)
+		// entries that GetFlatTree filters out — without them the writer would
+		// drop submodules from any rebuilt parent tree (grafana/grafana#123891).
+		currentTree, submoduleList, err = c.getFlatTreeWithSubmodules(ctx, commit.Hash)
+		if err != nil {
+			return nil, fmt.Errorf("get flat tree for commit %s: %w", commit.Hash.String(), err)
+		}
 	}
 
 	// Build tree entries map from flat tree. Index over the slice so the
@@ -138,7 +160,55 @@ func (c *httpClient) NewStagedWriter(ctx context.Context, ref Ref, options ...Wr
 		storageMode:      protocolStorageMode,
 		dirtyPaths:       make(map[string]bool), // Initialize dirty paths tracking for deferred tree building
 		signer:           opts.signer,
+		newRef:           opts.newRef,
 	}, nil
+}
+
+// verifyBaseTree checks that every directory in tree hashes to the value
+// recorded for it and that the root hashes to rootHash. A filtered, stale or
+// edited tree fails, which keeps the writer from dropping entries it was not told about.
+func verifyBaseTree(tree *FlatTree, rootHash hash.Hash) error {
+	children := make(map[string][]protocol.PackfileTreeEntry)
+	addChild := func(entry FlatTreeEntry) {
+		dir := ""
+		if i := strings.LastIndex(entry.Path, "/"); i >= 0 {
+			dir = entry.Path[:i]
+		}
+		children[dir] = append(children[dir], protocol.PackfileTreeEntry{
+			FileMode: entry.Mode,
+			FileName: entry.Name,
+			Hash:     entry.Hash.String(),
+		})
+	}
+	for _, entry := range tree.Entries {
+		addChild(entry)
+	}
+	for _, entry := range tree.submodules {
+		addChild(entry)
+	}
+
+	check := func(dir string, want hash.Hash) error {
+		obj, err := protocol.BuildTreeObject(crypto.SHA1, children[dir])
+		if err != nil {
+			return fmt.Errorf("hash directory %q: %w", dir, err)
+		}
+		if !obj.Hash.Is(want) {
+			return fmt.Errorf("%w: directory %q hashes to %s, want %s", ErrBaseTreeMismatch, dir, obj.Hash.String(), want.String())
+		}
+		return nil
+	}
+	if err := check("", rootHash); err != nil {
+		return err
+	}
+	for _, entry := range tree.Entries {
+		if entry.Type != protocol.ObjectTypeTree {
+			continue
+		}
+		if err := check(entry.Path, entry.Hash); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // stagedWriter implements the StagedWriter interface.
@@ -179,6 +249,8 @@ type stagedWriter struct {
 	// Deferred tree building optimization: track which directory paths need tree rebuilding
 	dirtyPaths map[string]bool
 	signer     signing.Signer
+	// newRef is true until the first push has created the ref on the remote.
+	newRef bool
 }
 
 // checkCleanupState returns an error if the writer has been cleaned up.
@@ -996,6 +1068,12 @@ func (w *stagedWriter) Push(ctx context.Context) error {
 		return ErrNothingToPush
 	}
 
+	// A zero old value asks the remote to create the ref, and fails if it exists.
+	oldHash := w.ref.Hash
+	if w.newRef {
+		oldHash = hash.Zero
+	}
+
 	// Create a pipe to stream packfile data directly from WritePackfile to ReceivePack
 	pipeReader, pipeWriter := io.Pipe()
 
@@ -1007,7 +1085,7 @@ func (w *stagedWriter) Push(ctx context.Context) error {
 		defer func() {
 			_ = pipeWriter.Close() // Best effort close in goroutine
 		}()
-		err := w.writer.WritePackfile(pipeWriter, w.ref.Name, w.ref.Hash)
+		err := w.writer.WritePackfile(pipeWriter, w.ref.Name, oldHash)
 		writeErrChan <- err
 	}()
 
@@ -1050,10 +1128,12 @@ func (w *stagedWriter) Push(ctx context.Context) error {
 	caps, capsErr := w.client.effectiveReceivePackCapabilities(ctx)
 	if capsErr != nil {
 		w.ref.Hash = w.lastCommit.Hash
+		w.newRef = false
 		return fmt.Errorf("resolve receive-pack capabilities after push: %w", capsErr)
 	}
 	w.writer = protocol.NewPackfileWriter(crypto.SHA1, w.storageMode, caps...)
 	w.ref.Hash = w.lastCommit.Hash
+	w.newRef = false
 
 	w.pruneSubmoduleEntriesAfterPush()
 
