@@ -39,6 +39,13 @@ func (c *GitCLIClient) CloneShallow(ctx context.Context, repoURL, dir string) (P
 	return stats, err
 }
 
+// CloneShallowParallel is CloneShallow with git's parallel checkout turned on.
+func (c *GitCLIClient) CloneShallowParallel(ctx context.Context, repoURL, dir string) (ProcStats, error) {
+	var stats ProcStats
+	err := c.runAgentGit(ctx, "", &stats, "-c", "checkout.workers=0", "clone", "--depth", "1", "--single-branch", "--no-tags", repoURL, dir)
+	return stats, err
+}
+
 // CloneSparse is the expert baseline: a blobless depth-1 clone that checks out
 // only the files matching patterns. Patterns use non-cone syntax ("/dir/",
 // "/path/to/file") because cone mode also checks out every top-level file.

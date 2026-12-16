@@ -123,6 +123,8 @@ Every run is a new process in an empty directory. Both clients go through a coun
 | `PERF_TEST_LATENCY_MS` | `0` | Round-trip delay added by the server container |
 | `PERF_TEST_RATE_MBIT` | unlimited | Bandwidth in each direction, applied at the proxy |
 | `PERF_AGENTLOOP_RUNS` | `5` | Runs per row |
+| `PERF_AGENTLOOP_SCENARIOS` | all | Comma-separated scenario name prefixes to run, e.g. `FullClone` |
+| `PERF_AGENTLOOP_FLOOR` | `false` | Add full clone rows that download the pack and write nothing |
 | `AGENTLOOP_REPOS` | `small,large,xlarge,code` | Repositories to provision (make variable) |
 
 The table is logged and saved to `reports/agentloop_<timestamp>.md`; the raw runs, with per-phase timings for nanogit, go to the JSON report next to it.

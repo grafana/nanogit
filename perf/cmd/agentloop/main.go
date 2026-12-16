@@ -3,16 +3,22 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"flag"
 	"fmt"
+	"io"
 	"net/url"
 	"os"
+	"runtime/pprof"
+	"strings"
 	"time"
 
 	"github.com/grafana/nanogit"
 	"github.com/grafana/nanogit/options"
+	"github.com/grafana/nanogit/protocol"
+	rawclient "github.com/grafana/nanogit/protocol/client"
 	"github.com/grafana/nanogit/protocol/hash"
 )
 
@@ -46,11 +52,24 @@ func main() {
 	batchSize := flags.Int("batch-size", 0, "clone: blobs per request")
 	concurrency := flags.Int("concurrency", 0, "clone: parallel blob requests")
 	singleFetch := flags.Bool("single-fetch", false, "clone: fetch the whole commit in one request")
+	streamBlobs := flags.Bool("stream-blobs", false, "clone: write blobs to disk as they arrive")
+	cpuProfile := flags.String("cpuprofile", "", "write a CPU profile here")
 	branch := flags.String("branch", "", "edit: new branch to push")
 	var include, paths stringList
 	flags.Var(&include, "include", "clone: include pattern, repeatable")
 	flags.Var(&paths, "path", "edit: path to modify, repeatable")
 	_ = flags.Parse(os.Args[2:])
+
+	if *cpuProfile != "" {
+		f, err := os.Create(*cpuProfile)
+		if err != nil {
+			fail(err)
+		}
+		if err := pprof.StartCPUProfile(f); err != nil {
+			fail(err)
+		}
+		defer pprof.StopCPUProfile()
+	}
 
 	ctx := context.Background()
 	client, err := newClient(*repoURL)
@@ -67,9 +86,12 @@ func main() {
 			BatchSize:    *batchSize,
 			Concurrency:  *concurrency,
 			SingleFetch:  *singleFetch,
+			StreamBlobs:  *streamBlobs,
 		})
 	case "edit":
 		err = edit(ctx, client, res, *branch, paths)
+	case "drain", "parse":
+		err = drain(ctx, client, res, *repoURL, os.Args[1] == "parse")
 	default:
 		err = fmt.Errorf("unknown command %q", os.Args[1])
 	}
@@ -87,10 +109,10 @@ func fail(err error) {
 	os.Exit(1)
 }
 
-func newClient(repoURL string) (nanogit.Client, error) {
+func clientArgs(repoURL string) (string, []options.Option, error) {
 	u, err := url.Parse(repoURL)
 	if err != nil {
-		return nil, fmt.Errorf("parse repository URL: %w", err)
+		return "", nil, fmt.Errorf("parse repository URL: %w", err)
 	}
 
 	var opts []options.Option
@@ -99,8 +121,87 @@ func newClient(repoURL string) (nanogit.Client, error) {
 		opts = append(opts, options.WithBasicAuth(u.User.Username(), password))
 		u.User = nil
 	}
-	return nanogit.NewHTTPClient(u.String(), opts...)
+	return u.String(), opts, nil
 }
+
+func newClient(repoURL string) (nanogit.Client, error) {
+	cleanURL, opts, err := clientArgs(repoURL)
+	if err != nil {
+		return nil, err
+	}
+	return nanogit.NewHTTPClient(cleanURL, opts...)
+}
+
+// drain downloads the pack a depth-1 clone needs and throws it away, to
+// measure what the server and the network cost on their own. With parse set
+// it also inflates and hashes every object, still without writing anything.
+func drain(ctx context.Context, client nanogit.Client, res *result, repoURL string, parse bool) error {
+	start := time.Now()
+	ref, err := client.GetRef(ctx, mainBranch)
+	if err != nil {
+		return fmt.Errorf("resolve %s: %w", mainBranch, err)
+	}
+	res.phase("resolve", start)
+
+	cleanURL, opts, err := clientArgs(repoURL)
+	if err != nil {
+		return err
+	}
+	raw, err := rawclient.NewRawClient(cleanURL, opts...)
+	if err != nil {
+		return err
+	}
+
+	start = time.Now()
+	defer func() { res.phase("clone", start) }()
+	res.Commit = ref.Hash.String()
+	if parse {
+		counter := &countingHandler{}
+		err := raw.FetchStream(ctx, rawclient.FetchOptions{
+			NoProgress: true,
+			Want:       []hash.Hash{ref.Hash},
+			Shallow:    true,
+			Deepen:     1,
+			Done:       true,
+		}, counter)
+		res.Files = counter.objects
+		// Nothing is kept, so deltas cannot find their bases; that is expected here.
+		if err != nil && !strings.Contains(err.Error(), "missing base objects") {
+			return err
+		}
+		return nil
+	}
+
+	want := ref.Hash.String()
+	pkt, err := protocol.FormatPacks(
+		protocol.PackLine("command=fetch\n"),
+		protocol.PackLine("object-format=sha1\n"),
+		protocol.SpecialPack(protocol.DelimeterPacket),
+		protocol.PackLine("no-progress\n"),
+		protocol.PackLine("want "+want+"\n"),
+		protocol.PackLine("shallow "+want+"\n"),
+		protocol.PackLine("deepen 1\n"),
+		protocol.PackLine("shallow "+want+"\n"),
+		protocol.PackLine("done\n"),
+		protocol.FlushPacket,
+	)
+	if err != nil {
+		return err
+	}
+	body, err := raw.UploadPack(ctx, bytes.NewReader(pkt))
+	if err != nil {
+		return err
+	}
+	defer func() { _ = body.Close() }()
+	_, err = io.Copy(io.Discard, body)
+	return err
+}
+
+type countingHandler struct{ objects int }
+
+func (h *countingHandler) Object(*protocol.PackfileObject) error { h.objects++; return nil }
+
+func (h *countingHandler) Base(string) (*protocol.PackfileObject, bool) { return nil, false }
 
 func clone(ctx context.Context, client nanogit.Client, res *result, opts nanogit.CloneOptions) error {
 	start := time.Now()

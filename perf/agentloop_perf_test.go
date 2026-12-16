@@ -47,6 +47,12 @@ type agentLoop struct {
 	proxy     *CountingProxy
 	collector *MetricsCollector
 	runs      int
+	// only limits the run to scenarios with one of these name prefixes.
+	only []string
+}
+
+func (a *agentLoop) wants(operation string) bool {
+	return len(a.only) == 0 || slices.ContainsFunc(a.only, func(prefix string) bool { return strings.HasPrefix(operation, prefix) })
 }
 
 // TestAgentLoopPerformance compares nanogit with the git CLI on the steps of a
@@ -77,6 +83,9 @@ func TestAgentLoopPerformance(t *testing.T) {
 		proxy:     proxy,
 		collector: NewMetricsCollector(),
 		runs:      envInt("PERF_AGENTLOOP_RUNS", 5),
+	}
+	if only := os.Getenv("PERF_AGENTLOOP_SCENARIOS"); only != "" {
+		loop.only = strings.Split(only, ",")
 	}
 	build := exec.Command("go", "build", "-o", loop.bin, "./cmd/agentloop")
 	output, err := build.CombinedOutput()
@@ -140,10 +149,22 @@ func (a *agentLoop) runRepository(ctx context.Context, t *testing.T, size, remot
 
 	full := []agentVariant{
 		{client: "nanogit-50x10", run: nanogitClone(nil, "-batch-size", "50", "-concurrency", "10"), verify: matchesReference(everything)},
-		{client: "nanogit-single-fetch", run: nanogitClone(nil, "-single-fetch"), verify: matchesReference(everything)},
+		{client: "nanogit-stream-x8", run: nanogitClone(nil, "-stream-blobs", "-concurrency", "8"), verify: matchesReference(everything)},
+		{client: "nanogit-single-fetch", run: nanogitClone(nil, "-single-fetch", "-concurrency", "8"), verify: matchesReference(everything)},
 		{client: "git-shallow", run: func(ctx context.Context, dir string) (agentRun, error) {
 			return gitRun(a.git.CloneShallow(ctx, remote, dir))
 		}},
+		{client: "git-shallow-parallel", run: func(ctx context.Context, dir string) (agentRun, error) {
+			return gitRun(a.git.CloneShallowParallel(ctx, remote, dir))
+		}},
+	}
+	// The floors download the same pack and write nothing: what the server and the network cost alone.
+	if os.Getenv("PERF_AGENTLOOP_FLOOR") == "true" {
+		for client, command := range map[string]string{"floor-download": "drain", "floor-download-and-parse": "parse"} {
+			full = append(full, agentVariant{client: client, run: func(ctx context.Context, _ string) (agentRun, error) {
+				return a.nanogit(ctx, command, "-url", remote)
+			}})
+		}
 	}
 	if len(files) <= maxFilesForCloneDefaults {
 		full = append([]agentVariant{{client: "nanogit-defaults", run: nanogitClone(nil), verify: matchesReference(everything)}}, full...)
@@ -170,8 +191,10 @@ func (a *agentLoop) runRepository(ctx context.Context, t *testing.T, size, remot
 		})
 
 		// git silently ignores --filter when the server does not support it.
-		assert.Less(t, a.medianReceived(operation, size, "git-sparse"), a.medianReceived("FullClone", size, "git-shallow"),
-			"the sparse clone received as much as the full one: the server may not honour --filter")
+		if a.wants(operation) && a.wants("FullClone") {
+			assert.Less(t, a.medianReceived(operation, size, "git-sparse"), a.medianReceived("FullClone", size, "git-shallow"),
+				"the sparse clone received as much as the full one: the server may not honour --filter")
+		}
 	}
 
 	for _, k := range []int{1, 10} {
@@ -225,6 +248,9 @@ func (a *agentLoop) runRepository(ctx context.Context, t *testing.T, size, remot
 
 // measure runs every variant a.runs times, each in an empty directory, and records each run.
 func (a *agentLoop) measure(ctx context.Context, t *testing.T, operation, repoSize string, fileCount int, variants []agentVariant) {
+	if !a.wants(operation) {
+		return
+	}
 	for _, variant := range variants {
 		for range a.runs {
 			result := BenchmarkResult{
