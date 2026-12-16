@@ -14,10 +14,8 @@ import (
 type FakeClient struct {
 	CanReadStub        func(context.Context) (bool, error)
 	canReadMutex       sync.RWMutex
-	canReadArgsForCall []struct {
-		arg1 context.Context
-	}
-	canReadReturns struct {
+	canReadArgsForCall []FakeClientCanReadArgs
+	canReadReturns     struct {
 		result1 bool
 		result2 error
 	}
@@ -27,10 +25,8 @@ type FakeClient struct {
 	}
 	CanWriteStub        func(context.Context) (bool, error)
 	canWriteMutex       sync.RWMutex
-	canWriteArgsForCall []struct {
-		arg1 context.Context
-	}
-	canWriteReturns struct {
+	canWriteArgsForCall []FakeClientCanWriteArgs
+	canWriteReturns     struct {
 		result1 bool
 		result2 error
 	}
@@ -40,11 +36,8 @@ type FakeClient struct {
 	}
 	CloneStub        func(context.Context, nanogit.CloneOptions) (*nanogit.CloneResult, error)
 	cloneMutex       sync.RWMutex
-	cloneArgsForCall []struct {
-		arg1 context.Context
-		arg2 nanogit.CloneOptions
-	}
-	cloneReturns struct {
+	cloneArgsForCall []FakeClientCloneArgs
+	cloneReturns     struct {
 		result1 *nanogit.CloneResult
 		result2 error
 	}
@@ -54,13 +47,8 @@ type FakeClient struct {
 	}
 	CompareCommitsStub        func(context.Context, hash.Hash, hash.Hash, ...nanogit.CompareCommitsOption) ([]nanogit.CommitFile, error)
 	compareCommitsMutex       sync.RWMutex
-	compareCommitsArgsForCall []struct {
-		arg1 context.Context
-		arg2 hash.Hash
-		arg3 hash.Hash
-		arg4 []nanogit.CompareCommitsOption
-	}
-	compareCommitsReturns struct {
+	compareCommitsArgsForCall []FakeClientCompareCommitsArgs
+	compareCommitsReturns     struct {
 		result1 []nanogit.CommitFile
 		result2 error
 	}
@@ -70,11 +58,8 @@ type FakeClient struct {
 	}
 	CreateRefStub        func(context.Context, nanogit.Ref) error
 	createRefMutex       sync.RWMutex
-	createRefArgsForCall []struct {
-		arg1 context.Context
-		arg2 nanogit.Ref
-	}
-	createRefReturns struct {
+	createRefArgsForCall []FakeClientCreateRefArgs
+	createRefReturns     struct {
 		result1 error
 	}
 	createRefReturnsOnCall map[int]struct {
@@ -82,11 +67,8 @@ type FakeClient struct {
 	}
 	DeleteRefStub        func(context.Context, string) error
 	deleteRefMutex       sync.RWMutex
-	deleteRefArgsForCall []struct {
-		arg1 context.Context
-		arg2 string
-	}
-	deleteRefReturns struct {
+	deleteRefArgsForCall []FakeClientDeleteRefArgs
+	deleteRefReturns     struct {
 		result1 error
 	}
 	deleteRefReturnsOnCall map[int]struct {
@@ -94,11 +76,8 @@ type FakeClient struct {
 	}
 	GetBlobStub        func(context.Context, hash.Hash) (*nanogit.Blob, error)
 	getBlobMutex       sync.RWMutex
-	getBlobArgsForCall []struct {
-		arg1 context.Context
-		arg2 hash.Hash
-	}
-	getBlobReturns struct {
+	getBlobArgsForCall []FakeClientGetBlobArgs
+	getBlobReturns     struct {
 		result1 *nanogit.Blob
 		result2 error
 	}
@@ -108,12 +87,8 @@ type FakeClient struct {
 	}
 	GetBlobByPathStub        func(context.Context, hash.Hash, string) (*nanogit.Blob, error)
 	getBlobByPathMutex       sync.RWMutex
-	getBlobByPathArgsForCall []struct {
-		arg1 context.Context
-		arg2 hash.Hash
-		arg3 string
-	}
-	getBlobByPathReturns struct {
+	getBlobByPathArgsForCall []FakeClientGetBlobByPathArgs
+	getBlobByPathReturns     struct {
 		result1 *nanogit.Blob
 		result2 error
 	}
@@ -121,13 +96,21 @@ type FakeClient struct {
 		result1 *nanogit.Blob
 		result2 error
 	}
+	GetBlobsStub        func(context.Context, []hash.Hash) ([]*nanogit.Blob, error)
+	getBlobsMutex       sync.RWMutex
+	getBlobsArgsForCall []FakeClientGetBlobsArgs
+	getBlobsReturns     struct {
+		result1 []*nanogit.Blob
+		result2 error
+	}
+	getBlobsReturnsOnCall map[int]struct {
+		result1 []*nanogit.Blob
+		result2 error
+	}
 	GetCommitStub        func(context.Context, hash.Hash) (*nanogit.Commit, error)
 	getCommitMutex       sync.RWMutex
-	getCommitArgsForCall []struct {
-		arg1 context.Context
-		arg2 hash.Hash
-	}
-	getCommitReturns struct {
+	getCommitArgsForCall []FakeClientGetCommitArgs
+	getCommitReturns     struct {
 		result1 *nanogit.Commit
 		result2 error
 	}
@@ -137,11 +120,8 @@ type FakeClient struct {
 	}
 	GetFlatTreeStub        func(context.Context, hash.Hash) (*nanogit.FlatTree, error)
 	getFlatTreeMutex       sync.RWMutex
-	getFlatTreeArgsForCall []struct {
-		arg1 context.Context
-		arg2 hash.Hash
-	}
-	getFlatTreeReturns struct {
+	getFlatTreeArgsForCall []FakeClientGetFlatTreeArgs
+	getFlatTreeReturns     struct {
 		result1 *nanogit.FlatTree
 		result2 error
 	}
@@ -151,11 +131,8 @@ type FakeClient struct {
 	}
 	GetRefStub        func(context.Context, string) (nanogit.Ref, error)
 	getRefMutex       sync.RWMutex
-	getRefArgsForCall []struct {
-		arg1 context.Context
-		arg2 string
-	}
-	getRefReturns struct {
+	getRefArgsForCall []FakeClientGetRefArgs
+	getRefReturns     struct {
 		result1 nanogit.Ref
 		result2 error
 	}
@@ -165,11 +142,8 @@ type FakeClient struct {
 	}
 	GetTreeStub        func(context.Context, hash.Hash) (*nanogit.Tree, error)
 	getTreeMutex       sync.RWMutex
-	getTreeArgsForCall []struct {
-		arg1 context.Context
-		arg2 hash.Hash
-	}
-	getTreeReturns struct {
+	getTreeArgsForCall []FakeClientGetTreeArgs
+	getTreeReturns     struct {
 		result1 *nanogit.Tree
 		result2 error
 	}
@@ -179,12 +153,8 @@ type FakeClient struct {
 	}
 	GetTreeByPathStub        func(context.Context, hash.Hash, string) (*nanogit.Tree, error)
 	getTreeByPathMutex       sync.RWMutex
-	getTreeByPathArgsForCall []struct {
-		arg1 context.Context
-		arg2 hash.Hash
-		arg3 string
-	}
-	getTreeByPathReturns struct {
+	getTreeByPathArgsForCall []FakeClientGetTreeByPathArgs
+	getTreeByPathReturns     struct {
 		result1 *nanogit.Tree
 		result2 error
 	}
@@ -194,10 +164,8 @@ type FakeClient struct {
 	}
 	IsAuthorizedStub        func(context.Context) (bool, error)
 	isAuthorizedMutex       sync.RWMutex
-	isAuthorizedArgsForCall []struct {
-		arg1 context.Context
-	}
-	isAuthorizedReturns struct {
+	isAuthorizedArgsForCall []FakeClientIsAuthorizedArgs
+	isAuthorizedReturns     struct {
 		result1 bool
 		result2 error
 	}
@@ -207,10 +175,8 @@ type FakeClient struct {
 	}
 	IsServerCompatibleStub        func(context.Context) (bool, error)
 	isServerCompatibleMutex       sync.RWMutex
-	isServerCompatibleArgsForCall []struct {
-		arg1 context.Context
-	}
-	isServerCompatibleReturns struct {
+	isServerCompatibleArgsForCall []FakeClientIsServerCompatibleArgs
+	isServerCompatibleReturns     struct {
 		result1 bool
 		result2 error
 	}
@@ -220,12 +186,8 @@ type FakeClient struct {
 	}
 	ListCommitsStub        func(context.Context, hash.Hash, nanogit.ListCommitsOptions) ([]nanogit.Commit, error)
 	listCommitsMutex       sync.RWMutex
-	listCommitsArgsForCall []struct {
-		arg1 context.Context
-		arg2 hash.Hash
-		arg3 nanogit.ListCommitsOptions
-	}
-	listCommitsReturns struct {
+	listCommitsArgsForCall []FakeClientListCommitsArgs
+	listCommitsReturns     struct {
 		result1 []nanogit.Commit
 		result2 error
 	}
@@ -235,10 +197,8 @@ type FakeClient struct {
 	}
 	ListRefsStub        func(context.Context) ([]nanogit.Ref, error)
 	listRefsMutex       sync.RWMutex
-	listRefsArgsForCall []struct {
-		arg1 context.Context
-	}
-	listRefsReturns struct {
+	listRefsArgsForCall []FakeClientListRefsArgs
+	listRefsReturns     struct {
 		result1 []nanogit.Ref
 		result2 error
 	}
@@ -248,12 +208,8 @@ type FakeClient struct {
 	}
 	NewStagedWriterStub        func(context.Context, nanogit.Ref, ...nanogit.WriterOption) (nanogit.StagedWriter, error)
 	newStagedWriterMutex       sync.RWMutex
-	newStagedWriterArgsForCall []struct {
-		arg1 context.Context
-		arg2 nanogit.Ref
-		arg3 []nanogit.WriterOption
-	}
-	newStagedWriterReturns struct {
+	newStagedWriterArgsForCall []FakeClientNewStagedWriterArgs
+	newStagedWriterReturns     struct {
 		result1 nanogit.StagedWriter
 		result2 error
 	}
@@ -263,10 +219,8 @@ type FakeClient struct {
 	}
 	RepoExistsStub        func(context.Context) (bool, error)
 	repoExistsMutex       sync.RWMutex
-	repoExistsArgsForCall []struct {
-		arg1 context.Context
-	}
-	repoExistsReturns struct {
+	repoExistsArgsForCall []FakeClientRepoExistsArgs
+	repoExistsReturns     struct {
 		result1 bool
 		result2 error
 	}
@@ -276,26 +230,148 @@ type FakeClient struct {
 	}
 	UpdateRefStub        func(context.Context, nanogit.Ref) error
 	updateRefMutex       sync.RWMutex
-	updateRefArgsForCall []struct {
-		arg1 context.Context
-		arg2 nanogit.Ref
-	}
-	updateRefReturns struct {
+	updateRefArgsForCall []FakeClientUpdateRefArgs
+	updateRefReturns     struct {
 		result1 error
 	}
 	updateRefReturnsOnCall map[int]struct {
 		result1 error
 	}
 	invocations      map[string][][]interface{}
+	callOrder        []string
 	invocationsMutex sync.RWMutex
+}
+
+// FakeClientCanReadArgs holds the arguments of one call to CanRead.
+type FakeClientCanReadArgs struct {
+	Arg1 context.Context
+}
+
+// FakeClientCanWriteArgs holds the arguments of one call to CanWrite.
+type FakeClientCanWriteArgs struct {
+	Arg1 context.Context
+}
+
+// FakeClientCloneArgs holds the arguments of one call to Clone.
+type FakeClientCloneArgs struct {
+	Arg1 context.Context
+	Arg2 nanogit.CloneOptions
+}
+
+// FakeClientCompareCommitsArgs holds the arguments of one call to CompareCommits.
+type FakeClientCompareCommitsArgs struct {
+	Arg1 context.Context
+	Arg2 hash.Hash
+	Arg3 hash.Hash
+	Arg4 []nanogit.CompareCommitsOption
+}
+
+// FakeClientCreateRefArgs holds the arguments of one call to CreateRef.
+type FakeClientCreateRefArgs struct {
+	Arg1 context.Context
+	Arg2 nanogit.Ref
+}
+
+// FakeClientDeleteRefArgs holds the arguments of one call to DeleteRef.
+type FakeClientDeleteRefArgs struct {
+	Arg1 context.Context
+	Arg2 string
+}
+
+// FakeClientGetBlobArgs holds the arguments of one call to GetBlob.
+type FakeClientGetBlobArgs struct {
+	Arg1 context.Context
+	Arg2 hash.Hash
+}
+
+// FakeClientGetBlobByPathArgs holds the arguments of one call to GetBlobByPath.
+type FakeClientGetBlobByPathArgs struct {
+	Arg1 context.Context
+	Arg2 hash.Hash
+	Arg3 string
+}
+
+// FakeClientGetBlobsArgs holds the arguments of one call to GetBlobs.
+type FakeClientGetBlobsArgs struct {
+	Arg1 context.Context
+	Arg2 []hash.Hash
+}
+
+// FakeClientGetCommitArgs holds the arguments of one call to GetCommit.
+type FakeClientGetCommitArgs struct {
+	Arg1 context.Context
+	Arg2 hash.Hash
+}
+
+// FakeClientGetFlatTreeArgs holds the arguments of one call to GetFlatTree.
+type FakeClientGetFlatTreeArgs struct {
+	Arg1 context.Context
+	Arg2 hash.Hash
+}
+
+// FakeClientGetRefArgs holds the arguments of one call to GetRef.
+type FakeClientGetRefArgs struct {
+	Arg1 context.Context
+	Arg2 string
+}
+
+// FakeClientGetTreeArgs holds the arguments of one call to GetTree.
+type FakeClientGetTreeArgs struct {
+	Arg1 context.Context
+	Arg2 hash.Hash
+}
+
+// FakeClientGetTreeByPathArgs holds the arguments of one call to GetTreeByPath.
+type FakeClientGetTreeByPathArgs struct {
+	Arg1 context.Context
+	Arg2 hash.Hash
+	Arg3 string
+}
+
+// FakeClientIsAuthorizedArgs holds the arguments of one call to IsAuthorized.
+type FakeClientIsAuthorizedArgs struct {
+	Arg1 context.Context
+}
+
+// FakeClientIsServerCompatibleArgs holds the arguments of one call to IsServerCompatible.
+type FakeClientIsServerCompatibleArgs struct {
+	Arg1 context.Context
+}
+
+// FakeClientListCommitsArgs holds the arguments of one call to ListCommits.
+type FakeClientListCommitsArgs struct {
+	Arg1 context.Context
+	Arg2 hash.Hash
+	Arg3 nanogit.ListCommitsOptions
+}
+
+// FakeClientListRefsArgs holds the arguments of one call to ListRefs.
+type FakeClientListRefsArgs struct {
+	Arg1 context.Context
+}
+
+// FakeClientNewStagedWriterArgs holds the arguments of one call to NewStagedWriter.
+type FakeClientNewStagedWriterArgs struct {
+	Arg1 context.Context
+	Arg2 nanogit.Ref
+	Arg3 []nanogit.WriterOption
+}
+
+// FakeClientRepoExistsArgs holds the arguments of one call to RepoExists.
+type FakeClientRepoExistsArgs struct {
+	Arg1 context.Context
+}
+
+// FakeClientUpdateRefArgs holds the arguments of one call to UpdateRef.
+type FakeClientUpdateRefArgs struct {
+	Arg1 context.Context
+	Arg2 nanogit.Ref
 }
 
 func (fake *FakeClient) CanRead(arg1 context.Context) (bool, error) {
 	fake.canReadMutex.Lock()
 	ret, specificReturn := fake.canReadReturnsOnCall[len(fake.canReadArgsForCall)]
-	fake.canReadArgsForCall = append(fake.canReadArgsForCall, struct {
-		arg1 context.Context
-	}{arg1})
+	fake.canReadArgsForCall = append(fake.canReadArgsForCall, FakeClientCanReadArgs{arg1})
 	stub := fake.CanReadStub
 	fakeReturns := fake.canReadReturns
 	fake.recordInvocation("CanRead", []interface{}{arg1})
@@ -325,7 +401,15 @@ func (fake *FakeClient) CanReadArgsForCall(i int) context.Context {
 	fake.canReadMutex.RLock()
 	defer fake.canReadMutex.RUnlock()
 	argsForCall := fake.canReadArgsForCall[i]
-	return argsForCall.arg1
+	return argsForCall.Arg1
+}
+
+func (fake *FakeClient) CanReadArgs() []FakeClientCanReadArgs {
+	fake.canReadMutex.RLock()
+	defer fake.canReadMutex.RUnlock()
+	args := make([]FakeClientCanReadArgs, len(fake.canReadArgsForCall))
+	copy(args, fake.canReadArgsForCall)
+	return args
 }
 
 func (fake *FakeClient) CanReadReturns(result1 bool, result2 error) {
@@ -357,9 +441,7 @@ func (fake *FakeClient) CanReadReturnsOnCall(i int, result1 bool, result2 error)
 func (fake *FakeClient) CanWrite(arg1 context.Context) (bool, error) {
 	fake.canWriteMutex.Lock()
 	ret, specificReturn := fake.canWriteReturnsOnCall[len(fake.canWriteArgsForCall)]
-	fake.canWriteArgsForCall = append(fake.canWriteArgsForCall, struct {
-		arg1 context.Context
-	}{arg1})
+	fake.canWriteArgsForCall = append(fake.canWriteArgsForCall, FakeClientCanWriteArgs{arg1})
 	stub := fake.CanWriteStub
 	fakeReturns := fake.canWriteReturns
 	fake.recordInvocation("CanWrite", []interface{}{arg1})
@@ -389,7 +471,15 @@ func (fake *FakeClient) CanWriteArgsForCall(i int) context.Context {
 	fake.canWriteMutex.RLock()
 	defer fake.canWriteMutex.RUnlock()
 	argsForCall := fake.canWriteArgsForCall[i]
-	return argsForCall.arg1
+	return argsForCall.Arg1
+}
+
+func (fake *FakeClient) CanWriteArgs() []FakeClientCanWriteArgs {
+	fake.canWriteMutex.RLock()
+	defer fake.canWriteMutex.RUnlock()
+	args := make([]FakeClientCanWriteArgs, len(fake.canWriteArgsForCall))
+	copy(args, fake.canWriteArgsForCall)
+	return args
 }
 
 func (fake *FakeClient) CanWriteReturns(result1 bool, result2 error) {
@@ -421,10 +511,7 @@ func (fake *FakeClient) CanWriteReturnsOnCall(i int, result1 bool, result2 error
 func (fake *FakeClient) Clone(arg1 context.Context, arg2 nanogit.CloneOptions) (*nanogit.CloneResult, error) {
 	fake.cloneMutex.Lock()
 	ret, specificReturn := fake.cloneReturnsOnCall[len(fake.cloneArgsForCall)]
-	fake.cloneArgsForCall = append(fake.cloneArgsForCall, struct {
-		arg1 context.Context
-		arg2 nanogit.CloneOptions
-	}{arg1, arg2})
+	fake.cloneArgsForCall = append(fake.cloneArgsForCall, FakeClientCloneArgs{arg1, arg2})
 	stub := fake.CloneStub
 	fakeReturns := fake.cloneReturns
 	fake.recordInvocation("Clone", []interface{}{arg1, arg2})
@@ -454,7 +541,15 @@ func (fake *FakeClient) CloneArgsForCall(i int) (context.Context, nanogit.CloneO
 	fake.cloneMutex.RLock()
 	defer fake.cloneMutex.RUnlock()
 	argsForCall := fake.cloneArgsForCall[i]
-	return argsForCall.arg1, argsForCall.arg2
+	return argsForCall.Arg1, argsForCall.Arg2
+}
+
+func (fake *FakeClient) CloneArgs() []FakeClientCloneArgs {
+	fake.cloneMutex.RLock()
+	defer fake.cloneMutex.RUnlock()
+	args := make([]FakeClientCloneArgs, len(fake.cloneArgsForCall))
+	copy(args, fake.cloneArgsForCall)
+	return args
 }
 
 func (fake *FakeClient) CloneReturns(result1 *nanogit.CloneResult, result2 error) {
@@ -484,17 +579,17 @@ func (fake *FakeClient) CloneReturnsOnCall(i int, result1 *nanogit.CloneResult, 
 }
 
 func (fake *FakeClient) CompareCommits(arg1 context.Context, arg2 hash.Hash, arg3 hash.Hash, arg4 ...nanogit.CompareCommitsOption) ([]nanogit.CommitFile, error) {
+	var arg4Copy []nanogit.CompareCommitsOption
+	if arg4 != nil {
+		arg4Copy = make([]nanogit.CompareCommitsOption, len(arg4))
+		copy(arg4Copy, arg4)
+	}
 	fake.compareCommitsMutex.Lock()
 	ret, specificReturn := fake.compareCommitsReturnsOnCall[len(fake.compareCommitsArgsForCall)]
-	fake.compareCommitsArgsForCall = append(fake.compareCommitsArgsForCall, struct {
-		arg1 context.Context
-		arg2 hash.Hash
-		arg3 hash.Hash
-		arg4 []nanogit.CompareCommitsOption
-	}{arg1, arg2, arg3, arg4})
+	fake.compareCommitsArgsForCall = append(fake.compareCommitsArgsForCall, FakeClientCompareCommitsArgs{arg1, arg2, arg3, arg4Copy})
 	stub := fake.CompareCommitsStub
 	fakeReturns := fake.compareCommitsReturns
-	fake.recordInvocation("CompareCommits", []interface{}{arg1, arg2, arg3, arg4})
+	fake.recordInvocation("CompareCommits", []interface{}{arg1, arg2, arg3, arg4Copy})
 	fake.compareCommitsMutex.Unlock()
 	if stub != nil {
 		return stub(arg1, arg2, arg3, arg4...)
@@ -521,7 +616,15 @@ func (fake *FakeClient) CompareCommitsArgsForCall(i int) (context.Context, hash.
 	fake.compareCommitsMutex.RLock()
 	defer fake.compareCommitsMutex.RUnlock()
 	argsForCall := fake.compareCommitsArgsForCall[i]
-	return argsForCall.arg1, argsForCall.arg2, argsForCall.arg3, argsForCall.arg4
+	return argsForCall.Arg1, argsForCall.Arg2, argsForCall.Arg3, argsForCall.Arg4
+}
+
+func (fake *FakeClient) CompareCommitsArgs() []FakeClientCompareCommitsArgs {
+	fake.compareCommitsMutex.RLock()
+	defer fake.compareCommitsMutex.RUnlock()
+	args := make([]FakeClientCompareCommitsArgs, len(fake.compareCommitsArgsForCall))
+	copy(args, fake.compareCommitsArgsForCall)
+	return args
 }
 
 func (fake *FakeClient) CompareCommitsReturns(result1 []nanogit.CommitFile, result2 error) {
@@ -553,10 +656,7 @@ func (fake *FakeClient) CompareCommitsReturnsOnCall(i int, result1 []nanogit.Com
 func (fake *FakeClient) CreateRef(arg1 context.Context, arg2 nanogit.Ref) error {
 	fake.createRefMutex.Lock()
 	ret, specificReturn := fake.createRefReturnsOnCall[len(fake.createRefArgsForCall)]
-	fake.createRefArgsForCall = append(fake.createRefArgsForCall, struct {
-		arg1 context.Context
-		arg2 nanogit.Ref
-	}{arg1, arg2})
+	fake.createRefArgsForCall = append(fake.createRefArgsForCall, FakeClientCreateRefArgs{arg1, arg2})
 	stub := fake.CreateRefStub
 	fakeReturns := fake.createRefReturns
 	fake.recordInvocation("CreateRef", []interface{}{arg1, arg2})
@@ -586,7 +686,15 @@ func (fake *FakeClient) CreateRefArgsForCall(i int) (context.Context, nanogit.Re
 	fake.createRefMutex.RLock()
 	defer fake.createRefMutex.RUnlock()
 	argsForCall := fake.createRefArgsForCall[i]
-	return argsForCall.arg1, argsForCall.arg2
+	return argsForCall.Arg1, argsForCall.Arg2
+}
+
+func (fake *FakeClient) CreateRefArgs() []FakeClientCreateRefArgs {
+	fake.createRefMutex.RLock()
+	defer fake.createRefMutex.RUnlock()
+	args := make([]FakeClientCreateRefArgs, len(fake.createRefArgsForCall))
+	copy(args, fake.createRefArgsForCall)
+	return args
 }
 
 func (fake *FakeClient) CreateRefReturns(result1 error) {
@@ -615,10 +723,7 @@ func (fake *FakeClient) CreateRefReturnsOnCall(i int, result1 error) {
 func (fake *FakeClient) DeleteRef(arg1 context.Context, arg2 string) error {
 	fake.deleteRefMutex.Lock()
 	ret, specificReturn := fake.deleteRefReturnsOnCall[len(fake.deleteRefArgsForCall)]
-	fake.deleteRefArgsForCall = append(fake.deleteRefArgsForCall, struct {
-		arg1 context.Context
-		arg2 string
-	}{arg1, arg2})
+	fake.deleteRefArgsForCall = append(fake.deleteRefArgsForCall, FakeClientDeleteRefArgs{arg1, arg2})
 	stub := fake.DeleteRefStub
 	fakeReturns := fake.deleteRefReturns
 	fake.recordInvocation("DeleteRef", []interface{}{arg1, arg2})
@@ -648,7 +753,15 @@ func (fake *FakeClient) DeleteRefArgsForCall(i int) (context.Context, string) {
 	fake.deleteRefMutex.RLock()
 	defer fake.deleteRefMutex.RUnlock()
 	argsForCall := fake.deleteRefArgsForCall[i]
-	return argsForCall.arg1, argsForCall.arg2
+	return argsForCall.Arg1, argsForCall.Arg2
+}
+
+func (fake *FakeClient) DeleteRefArgs() []FakeClientDeleteRefArgs {
+	fake.deleteRefMutex.RLock()
+	defer fake.deleteRefMutex.RUnlock()
+	args := make([]FakeClientDeleteRefArgs, len(fake.deleteRefArgsForCall))
+	copy(args, fake.deleteRefArgsForCall)
+	return args
 }
 
 func (fake *FakeClient) DeleteRefReturns(result1 error) {
@@ -677,10 +790,7 @@ func (fake *FakeClient) DeleteRefReturnsOnCall(i int, result1 error) {
 func (fake *FakeClient) GetBlob(arg1 context.Context, arg2 hash.Hash) (*nanogit.Blob, error) {
 	fake.getBlobMutex.Lock()
 	ret, specificReturn := fake.getBlobReturnsOnCall[len(fake.getBlobArgsForCall)]
-	fake.getBlobArgsForCall = append(fake.getBlobArgsForCall, struct {
-		arg1 context.Context
-		arg2 hash.Hash
-	}{arg1, arg2})
+	fake.getBlobArgsForCall = append(fake.getBlobArgsForCall, FakeClientGetBlobArgs{arg1, arg2})
 	stub := fake.GetBlobStub
 	fakeReturns := fake.getBlobReturns
 	fake.recordInvocation("GetBlob", []interface{}{arg1, arg2})
@@ -710,7 +820,15 @@ func (fake *FakeClient) GetBlobArgsForCall(i int) (context.Context, hash.Hash) {
 	fake.getBlobMutex.RLock()
 	defer fake.getBlobMutex.RUnlock()
 	argsForCall := fake.getBlobArgsForCall[i]
-	return argsForCall.arg1, argsForCall.arg2
+	return argsForCall.Arg1, argsForCall.Arg2
+}
+
+func (fake *FakeClient) GetBlobArgs() []FakeClientGetBlobArgs {
+	fake.getBlobMutex.RLock()
+	defer fake.getBlobMutex.RUnlock()
+	args := make([]FakeClientGetBlobArgs, len(fake.getBlobArgsForCall))
+	copy(args, fake.getBlobArgsForCall)
+	return args
 }
 
 func (fake *FakeClient) GetBlobReturns(result1 *nanogit.Blob, result2 error) {
@@ -742,11 +860,7 @@ func (fake *FakeClient) GetBlobReturnsOnCall(i int, result1 *nanogit.Blob, resul
 func (fake *FakeClient) GetBlobByPath(arg1 context.Context, arg2 hash.Hash, arg3 string) (*nanogit.Blob, error) {
 	fake.getBlobByPathMutex.Lock()
 	ret, specificReturn := fake.getBlobByPathReturnsOnCall[len(fake.getBlobByPathArgsForCall)]
-	fake.getBlobByPathArgsForCall = append(fake.getBlobByPathArgsForCall, struct {
-		arg1 context.Context
-		arg2 hash.Hash
-		arg3 string
-	}{arg1, arg2, arg3})
+	fake.getBlobByPathArgsForCall = append(fake.getBlobByPathArgsForCall, FakeClientGetBlobByPathArgs{arg1, arg2, arg3})
 	stub := fake.GetBlobByPathStub
 	fakeReturns := fake.getBlobByPathReturns
 	fake.recordInvocation("GetBlobByPath", []interface{}{arg1, arg2, arg3})
@@ -776,7 +890,15 @@ func (fake *FakeClient) GetBlobByPathArgsForCall(i int) (context.Context, hash.H
 	fake.getBlobByPathMutex.RLock()
 	defer fake.getBlobByPathMutex.RUnlock()
 	argsForCall := fake.getBlobByPathArgsForCall[i]
-	return argsForCall.arg1, argsForCall.arg2, argsForCall.arg3
+	return argsForCall.Arg1, argsForCall.Arg2, argsForCall.Arg3
+}
+
+func (fake *FakeClient) GetBlobByPathArgs() []FakeClientGetBlobByPathArgs {
+	fake.getBlobByPathMutex.RLock()
+	defer fake.getBlobByPathMutex.RUnlock()
+	args := make([]FakeClientGetBlobByPathArgs, len(fake.getBlobByPathArgsForCall))
+	copy(args, fake.getBlobByPathArgsForCall)
+	return args
 }
 
 func (fake *FakeClient) GetBlobByPathReturns(result1 *nanogit.Blob, result2 error) {
@@ -805,13 +927,85 @@ func (fake *FakeClient) GetBlobByPathReturnsOnCall(i int, result1 *nanogit.Blob,
 	}{result1, result2}
 }
 
+func (fake *FakeClient) GetBlobs(arg1 context.Context, arg2 []hash.Hash) ([]*nanogit.Blob, error) {
+	var arg2Copy []hash.Hash
+	if arg2 != nil {
+		arg2Copy = make([]hash.Hash, len(arg2))
+		copy(arg2Copy, arg2)
+	}
+	fake.getBlobsMutex.Lock()
+	ret, specificReturn := fake.getBlobsReturnsOnCall[len(fake.getBlobsArgsForCall)]
+	fake.getBlobsArgsForCall = append(fake.getBlobsArgsForCall, FakeClientGetBlobsArgs{arg1, arg2Copy})
+	stub := fake.GetBlobsStub
+	fakeReturns := fake.getBlobsReturns
+	fake.recordInvocation("GetBlobs", []interface{}{arg1, arg2Copy})
+	fake.getBlobsMutex.Unlock()
+	if stub != nil {
+		return stub(arg1, arg2)
+	}
+	if specificReturn {
+		return ret.result1, ret.result2
+	}
+	return fakeReturns.result1, fakeReturns.result2
+}
+
+func (fake *FakeClient) GetBlobsCallCount() int {
+	fake.getBlobsMutex.RLock()
+	defer fake.getBlobsMutex.RUnlock()
+	return len(fake.getBlobsArgsForCall)
+}
+
+func (fake *FakeClient) GetBlobsCalls(stub func(context.Context, []hash.Hash) ([]*nanogit.Blob, error)) {
+	fake.getBlobsMutex.Lock()
+	defer fake.getBlobsMutex.Unlock()
+	fake.GetBlobsStub = stub
+}
+
+func (fake *FakeClient) GetBlobsArgsForCall(i int) (context.Context, []hash.Hash) {
+	fake.getBlobsMutex.RLock()
+	defer fake.getBlobsMutex.RUnlock()
+	argsForCall := fake.getBlobsArgsForCall[i]
+	return argsForCall.Arg1, argsForCall.Arg2
+}
+
+func (fake *FakeClient) GetBlobsArgs() []FakeClientGetBlobsArgs {
+	fake.getBlobsMutex.RLock()
+	defer fake.getBlobsMutex.RUnlock()
+	args := make([]FakeClientGetBlobsArgs, len(fake.getBlobsArgsForCall))
+	copy(args, fake.getBlobsArgsForCall)
+	return args
+}
+
+func (fake *FakeClient) GetBlobsReturns(result1 []*nanogit.Blob, result2 error) {
+	fake.getBlobsMutex.Lock()
+	defer fake.getBlobsMutex.Unlock()
+	fake.GetBlobsStub = nil
+	fake.getBlobsReturns = struct {
+		result1 []*nanogit.Blob
+		result2 error
+	}{result1, result2}
+}
+
+func (fake *FakeClient) GetBlobsReturnsOnCall(i int, result1 []*nanogit.Blob, result2 error) {
+	fake.getBlobsMutex.Lock()
+	defer fake.getBlobsMutex.Unlock()
+	fake.GetBlobsStub = nil
+	if fake.getBlobsReturnsOnCall == nil {
+		fake.getBlobsReturnsOnCall = make(map[int]struct {
+			result1 []*nanogit.Blob
+			result2 error
+		})
+	}
+	fake.getBlobsReturnsOnCall[i] = struct {
+		result1 []*nanogit.Blob
+		result2 error
+	}{result1, result2}
+}
+
 func (fake *FakeClient) GetCommit(arg1 context.Context, arg2 hash.Hash) (*nanogit.Commit, error) {
 	fake.getCommitMutex.Lock()
 	ret, specificReturn := fake.getCommitReturnsOnCall[len(fake.getCommitArgsForCall)]
-	fake.getCommitArgsForCall = append(fake.getCommitArgsForCall, struct {
-		arg1 context.Context
-		arg2 hash.Hash
-	}{arg1, arg2})
+	fake.getCommitArgsForCall = append(fake.getCommitArgsForCall, FakeClientGetCommitArgs{arg1, arg2})
 	stub := fake.GetCommitStub
 	fakeReturns := fake.getCommitReturns
 	fake.recordInvocation("GetCommit", []interface{}{arg1, arg2})
@@ -841,7 +1035,15 @@ func (fake *FakeClient) GetCommitArgsForCall(i int) (context.Context, hash.Hash)
 	fake.getCommitMutex.RLock()
 	defer fake.getCommitMutex.RUnlock()
 	argsForCall := fake.getCommitArgsForCall[i]
-	return argsForCall.arg1, argsForCall.arg2
+	return argsForCall.Arg1, argsForCall.Arg2
+}
+
+func (fake *FakeClient) GetCommitArgs() []FakeClientGetCommitArgs {
+	fake.getCommitMutex.RLock()
+	defer fake.getCommitMutex.RUnlock()
+	args := make([]FakeClientGetCommitArgs, len(fake.getCommitArgsForCall))
+	copy(args, fake.getCommitArgsForCall)
+	return args
 }
 
 func (fake *FakeClient) GetCommitReturns(result1 *nanogit.Commit, result2 error) {
@@ -873,10 +1075,7 @@ func (fake *FakeClient) GetCommitReturnsOnCall(i int, result1 *nanogit.Commit, r
 func (fake *FakeClient) GetFlatTree(arg1 context.Context, arg2 hash.Hash) (*nanogit.FlatTree, error) {
 	fake.getFlatTreeMutex.Lock()
 	ret, specificReturn := fake.getFlatTreeReturnsOnCall[len(fake.getFlatTreeArgsForCall)]
-	fake.getFlatTreeArgsForCall = append(fake.getFlatTreeArgsForCall, struct {
-		arg1 context.Context
-		arg2 hash.Hash
-	}{arg1, arg2})
+	fake.getFlatTreeArgsForCall = append(fake.getFlatTreeArgsForCall, FakeClientGetFlatTreeArgs{arg1, arg2})
 	stub := fake.GetFlatTreeStub
 	fakeReturns := fake.getFlatTreeReturns
 	fake.recordInvocation("GetFlatTree", []interface{}{arg1, arg2})
@@ -906,7 +1105,15 @@ func (fake *FakeClient) GetFlatTreeArgsForCall(i int) (context.Context, hash.Has
 	fake.getFlatTreeMutex.RLock()
 	defer fake.getFlatTreeMutex.RUnlock()
 	argsForCall := fake.getFlatTreeArgsForCall[i]
-	return argsForCall.arg1, argsForCall.arg2
+	return argsForCall.Arg1, argsForCall.Arg2
+}
+
+func (fake *FakeClient) GetFlatTreeArgs() []FakeClientGetFlatTreeArgs {
+	fake.getFlatTreeMutex.RLock()
+	defer fake.getFlatTreeMutex.RUnlock()
+	args := make([]FakeClientGetFlatTreeArgs, len(fake.getFlatTreeArgsForCall))
+	copy(args, fake.getFlatTreeArgsForCall)
+	return args
 }
 
 func (fake *FakeClient) GetFlatTreeReturns(result1 *nanogit.FlatTree, result2 error) {
@@ -938,10 +1145,7 @@ func (fake *FakeClient) GetFlatTreeReturnsOnCall(i int, result1 *nanogit.FlatTre
 func (fake *FakeClient) GetRef(arg1 context.Context, arg2 string) (nanogit.Ref, error) {
 	fake.getRefMutex.Lock()
 	ret, specificReturn := fake.getRefReturnsOnCall[len(fake.getRefArgsForCall)]
-	fake.getRefArgsForCall = append(fake.getRefArgsForCall, struct {
-		arg1 context.Context
-		arg2 string
-	}{arg1, arg2})
+	fake.getRefArgsForCall = append(fake.getRefArgsForCall, FakeClientGetRefArgs{arg1, arg2})
 	stub := fake.GetRefStub
 	fakeReturns := fake.getRefReturns
 	fake.recordInvocation("GetRef", []interface{}{arg1, arg2})
@@ -971,7 +1175,15 @@ func (fake *FakeClient) GetRefArgsForCall(i int) (context.Context, string) {
 	fake.getRefMutex.RLock()
 	defer fake.getRefMutex.RUnlock()
 	argsForCall := fake.getRefArgsForCall[i]
-	return argsForCall.arg1, argsForCall.arg2
+	return argsForCall.Arg1, argsForCall.Arg2
+}
+
+func (fake *FakeClient) GetRefArgs() []FakeClientGetRefArgs {
+	fake.getRefMutex.RLock()
+	defer fake.getRefMutex.RUnlock()
+	args := make([]FakeClientGetRefArgs, len(fake.getRefArgsForCall))
+	copy(args, fake.getRefArgsForCall)
+	return args
 }
 
 func (fake *FakeClient) GetRefReturns(result1 nanogit.Ref, result2 error) {
@@ -1003,10 +1215,7 @@ func (fake *FakeClient) GetRefReturnsOnCall(i int, result1 nanogit.Ref, result2 
 func (fake *FakeClient) GetTree(arg1 context.Context, arg2 hash.Hash) (*nanogit.Tree, error) {
 	fake.getTreeMutex.Lock()
 	ret, specificReturn := fake.getTreeReturnsOnCall[len(fake.getTreeArgsForCall)]
-	fake.getTreeArgsForCall = append(fake.getTreeArgsForCall, struct {
-		arg1 context.Context
-		arg2 hash.Hash
-	}{arg1, arg2})
+	fake.getTreeArgsForCall = append(fake.getTreeArgsForCall, FakeClientGetTreeArgs{arg1, arg2})
 	stub := fake.GetTreeStub
 	fakeReturns := fake.getTreeReturns
 	fake.recordInvocation("GetTree", []interface{}{arg1, arg2})
@@ -1036,7 +1245,15 @@ func (fake *FakeClient) GetTreeArgsForCall(i int) (context.Context, hash.Hash) {
 	fake.getTreeMutex.RLock()
 	defer fake.getTreeMutex.RUnlock()
 	argsForCall := fake.getTreeArgsForCall[i]
-	return argsForCall.arg1, argsForCall.arg2
+	return argsForCall.Arg1, argsForCall.Arg2
+}
+
+func (fake *FakeClient) GetTreeArgs() []FakeClientGetTreeArgs {
+	fake.getTreeMutex.RLock()
+	defer fake.getTreeMutex.RUnlock()
+	args := make([]FakeClientGetTreeArgs, len(fake.getTreeArgsForCall))
+	copy(args, fake.getTreeArgsForCall)
+	return args
 }
 
 func (fake *FakeClient) GetTreeReturns(result1 *nanogit.Tree, result2 error) {
@@ -1068,11 +1285,7 @@ func (fake *FakeClient) GetTreeReturnsOnCall(i int, result1 *nanogit.Tree, resul
 func (fake *FakeClient) GetTreeByPath(arg1 context.Context, arg2 hash.Hash, arg3 string) (*nanogit.Tree, error) {
 	fake.getTreeByPathMutex.Lock()
 	ret, specificReturn := fake.getTreeByPathReturnsOnCall[len(fake.getTreeByPathArgsForCall)]
-	fake.getTreeByPathArgsForCall = append(fake.getTreeByPathArgsForCall, struct {
-		arg1 context.Context
-		arg2 hash.Hash
-		arg3 string
-	}{arg1, arg2, arg3})
+	fake.getTreeByPathArgsForCall = append(fake.getTreeByPathArgsForCall, FakeClientGetTreeByPathArgs{arg1, arg2, arg3})
 	stub := fake.GetTreeByPathStub
 	fakeReturns := fake.getTreeByPathReturns
 	fake.recordInvocation("GetTreeByPath", []interface{}{arg1, arg2, arg3})
@@ -1102,7 +1315,15 @@ func (fake *FakeClient) GetTreeByPathArgsForCall(i int) (context.Context, hash.H
 	fake.getTreeByPathMutex.RLock()
 	defer fake.getTreeByPathMutex.RUnlock()
 	argsForCall := fake.getTreeByPathArgsForCall[i]
-	return argsForCall.arg1, argsForCall.arg2, argsForCall.arg3
+	return argsForCall.Arg1, argsForCall.Arg2, argsForCall.Arg3
+}
+
+func (fake *FakeClient) GetTreeByPathArgs() []FakeClientGetTreeByPathArgs {
+	fake.getTreeByPathMutex.RLock()
+	defer fake.getTreeByPathMutex.RUnlock()
+	args := make([]FakeClientGetTreeByPathArgs, len(fake.getTreeByPathArgsForCall))
+	copy(args, fake.getTreeByPathArgsForCall)
+	return args
 }
 
 func (fake *FakeClient) GetTreeByPathReturns(result1 *nanogit.Tree, result2 error) {
@@ -1134,9 +1355,7 @@ func (fake *FakeClient) GetTreeByPathReturnsOnCall(i int, result1 *nanogit.Tree,
 func (fake *FakeClient) IsAuthorized(arg1 context.Context) (bool, error) {
 	fake.isAuthorizedMutex.Lock()
 	ret, specificReturn := fake.isAuthorizedReturnsOnCall[len(fake.isAuthorizedArgsForCall)]
-	fake.isAuthorizedArgsForCall = append(fake.isAuthorizedArgsForCall, struct {
-		arg1 context.Context
-	}{arg1})
+	fake.isAuthorizedArgsForCall = append(fake.isAuthorizedArgsForCall, FakeClientIsAuthorizedArgs{arg1})
 	stub := fake.IsAuthorizedStub
 	fakeReturns := fake.isAuthorizedReturns
 	fake.recordInvocation("IsAuthorized", []interface{}{arg1})
@@ -1166,7 +1385,15 @@ func (fake *FakeClient) IsAuthorizedArgsForCall(i int) context.Context {
 	fake.isAuthorizedMutex.RLock()
 	defer fake.isAuthorizedMutex.RUnlock()
 	argsForCall := fake.isAuthorizedArgsForCall[i]
-	return argsForCall.arg1
+	return argsForCall.Arg1
+}
+
+func (fake *FakeClient) IsAuthorizedArgs() []FakeClientIsAuthorizedArgs {
+	fake.isAuthorizedMutex.RLock()
+	defer fake.isAuthorizedMutex.RUnlock()
+	args := make([]FakeClientIsAuthorizedArgs, len(fake.isAuthorizedArgsForCall))
+	copy(args, fake.isAuthorizedArgsForCall)
+	return args
 }
 
 func (fake *FakeClient) IsAuthorizedReturns(result1 bool, result2 error) {
@@ -1198,9 +1425,7 @@ func (fake *FakeClient) IsAuthorizedReturnsOnCall(i int, result1 bool, result2 e
 func (fake *FakeClient) IsServerCompatible(arg1 context.Context) (bool, error) {
 	fake.isServerCompatibleMutex.Lock()
 	ret, specificReturn := fake.isServerCompatibleReturnsOnCall[len(fake.isServerCompatibleArgsForCall)]
-	fake.isServerCompatibleArgsForCall = append(fake.isServerCompatibleArgsForCall, struct {
-		arg1 context.Context
-	}{arg1})
+	fake.isServerCompatibleArgsForCall = append(fake.isServerCompatibleArgsForCall, FakeClientIsServerCompatibleArgs{arg1})
 	stub := fake.IsServerCompatibleStub
 	fakeReturns := fake.isServerCompatibleReturns
 	fake.recordInvocation("IsServerCompatible", []interface{}{arg1})
@@ -1230,7 +1455,15 @@ func (fake *FakeClient) IsServerCompatibleArgsForCall(i int) context.Context {
 	fake.isServerCompatibleMutex.RLock()
 	defer fake.isServerCompatibleMutex.RUnlock()
 	argsForCall := fake.isServerCompatibleArgsForCall[i]
-	return argsForCall.arg1
+	return argsForCall.Arg1
+}
+
+func (fake *FakeClient) IsServerCompatibleArgs() []FakeClientIsServerCompatibleArgs {
+	fake.isServerCompatibleMutex.RLock()
+	defer fake.isServerCompatibleMutex.RUnlock()
+	args := make([]FakeClientIsServerCompatibleArgs, len(fake.isServerCompatibleArgsForCall))
+	copy(args, fake.isServerCompatibleArgsForCall)
+	return args
 }
 
 func (fake *FakeClient) IsServerCompatibleReturns(result1 bool, result2 error) {
@@ -1262,11 +1495,7 @@ func (fake *FakeClient) IsServerCompatibleReturnsOnCall(i int, result1 bool, res
 func (fake *FakeClient) ListCommits(arg1 context.Context, arg2 hash.Hash, arg3 nanogit.ListCommitsOptions) ([]nanogit.Commit, error) {
 	fake.listCommitsMutex.Lock()
 	ret, specificReturn := fake.listCommitsReturnsOnCall[len(fake.listCommitsArgsForCall)]
-	fake.listCommitsArgsForCall = append(fake.listCommitsArgsForCall, struct {
-		arg1 context.Context
-		arg2 hash.Hash
-		arg3 nanogit.ListCommitsOptions
-	}{arg1, arg2, arg3})
+	fake.listCommitsArgsForCall = append(fake.listCommitsArgsForCall, FakeClientListCommitsArgs{arg1, arg2, arg3})
 	stub := fake.ListCommitsStub
 	fakeReturns := fake.listCommitsReturns
 	fake.recordInvocation("ListCommits", []interface{}{arg1, arg2, arg3})
@@ -1296,7 +1525,15 @@ func (fake *FakeClient) ListCommitsArgsForCall(i int) (context.Context, hash.Has
 	fake.listCommitsMutex.RLock()
 	defer fake.listCommitsMutex.RUnlock()
 	argsForCall := fake.listCommitsArgsForCall[i]
-	return argsForCall.arg1, argsForCall.arg2, argsForCall.arg3
+	return argsForCall.Arg1, argsForCall.Arg2, argsForCall.Arg3
+}
+
+func (fake *FakeClient) ListCommitsArgs() []FakeClientListCommitsArgs {
+	fake.listCommitsMutex.RLock()
+	defer fake.listCommitsMutex.RUnlock()
+	args := make([]FakeClientListCommitsArgs, len(fake.listCommitsArgsForCall))
+	copy(args, fake.listCommitsArgsForCall)
+	return args
 }
 
 func (fake *FakeClient) ListCommitsReturns(result1 []nanogit.Commit, result2 error) {
@@ -1328,9 +1565,7 @@ func (fake *FakeClient) ListCommitsReturnsOnCall(i int, result1 []nanogit.Commit
 func (fake *FakeClient) ListRefs(arg1 context.Context) ([]nanogit.Ref, error) {
 	fake.listRefsMutex.Lock()
 	ret, specificReturn := fake.listRefsReturnsOnCall[len(fake.listRefsArgsForCall)]
-	fake.listRefsArgsForCall = append(fake.listRefsArgsForCall, struct {
-		arg1 context.Context
-	}{arg1})
+	fake.listRefsArgsForCall = append(fake.listRefsArgsForCall, FakeClientListRefsArgs{arg1})
 	stub := fake.ListRefsStub
 	fakeReturns := fake.listRefsReturns
 	fake.recordInvocation("ListRefs", []interface{}{arg1})
@@ -1360,7 +1595,15 @@ func (fake *FakeClient) ListRefsArgsForCall(i int) context.Context {
 	fake.listRefsMutex.RLock()
 	defer fake.listRefsMutex.RUnlock()
 	argsForCall := fake.listRefsArgsForCall[i]
-	return argsForCall.arg1
+	return argsForCall.Arg1
+}
+
+func (fake *FakeClient) ListRefsArgs() []FakeClientListRefsArgs {
+	fake.listRefsMutex.RLock()
+	defer fake.listRefsMutex.RUnlock()
+	args := make([]FakeClientListRefsArgs, len(fake.listRefsArgsForCall))
+	copy(args, fake.listRefsArgsForCall)
+	return args
 }
 
 func (fake *FakeClient) ListRefsReturns(result1 []nanogit.Ref, result2 error) {
@@ -1390,16 +1633,17 @@ func (fake *FakeClient) ListRefsReturnsOnCall(i int, result1 []nanogit.Ref, resu
 }
 
 func (fake *FakeClient) NewStagedWriter(arg1 context.Context, arg2 nanogit.Ref, arg3 ...nanogit.WriterOption) (nanogit.StagedWriter, error) {
+	var arg3Copy []nanogit.WriterOption
+	if arg3 != nil {
+		arg3Copy = make([]nanogit.WriterOption, len(arg3))
+		copy(arg3Copy, arg3)
+	}
 	fake.newStagedWriterMutex.Lock()
 	ret, specificReturn := fake.newStagedWriterReturnsOnCall[len(fake.newStagedWriterArgsForCall)]
-	fake.newStagedWriterArgsForCall = append(fake.newStagedWriterArgsForCall, struct {
-		arg1 context.Context
-		arg2 nanogit.Ref
-		arg3 []nanogit.WriterOption
-	}{arg1, arg2, arg3})
+	fake.newStagedWriterArgsForCall = append(fake.newStagedWriterArgsForCall, FakeClientNewStagedWriterArgs{arg1, arg2, arg3Copy})
 	stub := fake.NewStagedWriterStub
 	fakeReturns := fake.newStagedWriterReturns
-	fake.recordInvocation("NewStagedWriter", []interface{}{arg1, arg2, arg3})
+	fake.recordInvocation("NewStagedWriter", []interface{}{arg1, arg2, arg3Copy})
 	fake.newStagedWriterMutex.Unlock()
 	if stub != nil {
 		return stub(arg1, arg2, arg3...)
@@ -1426,7 +1670,15 @@ func (fake *FakeClient) NewStagedWriterArgsForCall(i int) (context.Context, nano
 	fake.newStagedWriterMutex.RLock()
 	defer fake.newStagedWriterMutex.RUnlock()
 	argsForCall := fake.newStagedWriterArgsForCall[i]
-	return argsForCall.arg1, argsForCall.arg2, argsForCall.arg3
+	return argsForCall.Arg1, argsForCall.Arg2, argsForCall.Arg3
+}
+
+func (fake *FakeClient) NewStagedWriterArgs() []FakeClientNewStagedWriterArgs {
+	fake.newStagedWriterMutex.RLock()
+	defer fake.newStagedWriterMutex.RUnlock()
+	args := make([]FakeClientNewStagedWriterArgs, len(fake.newStagedWriterArgsForCall))
+	copy(args, fake.newStagedWriterArgsForCall)
+	return args
 }
 
 func (fake *FakeClient) NewStagedWriterReturns(result1 nanogit.StagedWriter, result2 error) {
@@ -1458,9 +1710,7 @@ func (fake *FakeClient) NewStagedWriterReturnsOnCall(i int, result1 nanogit.Stag
 func (fake *FakeClient) RepoExists(arg1 context.Context) (bool, error) {
 	fake.repoExistsMutex.Lock()
 	ret, specificReturn := fake.repoExistsReturnsOnCall[len(fake.repoExistsArgsForCall)]
-	fake.repoExistsArgsForCall = append(fake.repoExistsArgsForCall, struct {
-		arg1 context.Context
-	}{arg1})
+	fake.repoExistsArgsForCall = append(fake.repoExistsArgsForCall, FakeClientRepoExistsArgs{arg1})
 	stub := fake.RepoExistsStub
 	fakeReturns := fake.repoExistsReturns
 	fake.recordInvocation("RepoExists", []interface{}{arg1})
@@ -1490,7 +1740,15 @@ func (fake *FakeClient) RepoExistsArgsForCall(i int) context.Context {
 	fake.repoExistsMutex.RLock()
 	defer fake.repoExistsMutex.RUnlock()
 	argsForCall := fake.repoExistsArgsForCall[i]
-	return argsForCall.arg1
+	return argsForCall.Arg1
+}
+
+func (fake *FakeClient) RepoExistsArgs() []FakeClientRepoExistsArgs {
+	fake.repoExistsMutex.RLock()
+	defer fake.repoExistsMutex.RUnlock()
+	args := make([]FakeClientRepoExistsArgs, len(fake.repoExistsArgsForCall))
+	copy(args, fake.repoExistsArgsForCall)
+	return args
 }
 
 func (fake *FakeClient) RepoExistsReturns(result1 bool, result2 error) {
@@ -1522,10 +1780,7 @@ func (fake *FakeClient) RepoExistsReturnsOnCall(i int, result1 bool, result2 err
 func (fake *FakeClient) UpdateRef(arg1 context.Context, arg2 nanogit.Ref) error {
 	fake.updateRefMutex.Lock()
 	ret, specificReturn := fake.updateRefReturnsOnCall[len(fake.updateRefArgsForCall)]
-	fake.updateRefArgsForCall = append(fake.updateRefArgsForCall, struct {
-		arg1 context.Context
-		arg2 nanogit.Ref
-	}{arg1, arg2})
+	fake.updateRefArgsForCall = append(fake.updateRefArgsForCall, FakeClientUpdateRefArgs{arg1, arg2})
 	stub := fake.UpdateRefStub
 	fakeReturns := fake.updateRefReturns
 	fake.recordInvocation("UpdateRef", []interface{}{arg1, arg2})
@@ -1555,7 +1810,15 @@ func (fake *FakeClient) UpdateRefArgsForCall(i int) (context.Context, nanogit.Re
 	fake.updateRefMutex.RLock()
 	defer fake.updateRefMutex.RUnlock()
 	argsForCall := fake.updateRefArgsForCall[i]
-	return argsForCall.arg1, argsForCall.arg2
+	return argsForCall.Arg1, argsForCall.Arg2
+}
+
+func (fake *FakeClient) UpdateRefArgs() []FakeClientUpdateRefArgs {
+	fake.updateRefMutex.RLock()
+	defer fake.updateRefMutex.RUnlock()
+	args := make([]FakeClientUpdateRefArgs, len(fake.updateRefArgsForCall))
+	copy(args, fake.updateRefArgsForCall)
+	return args
 }
 
 func (fake *FakeClient) UpdateRefReturns(result1 error) {
@@ -1591,9 +1854,18 @@ func (fake *FakeClient) Invocations() map[string][][]interface{} {
 	return copiedInvocations
 }
 
+func (fake *FakeClient) CallOrder() []string {
+	fake.invocationsMutex.RLock()
+	defer fake.invocationsMutex.RUnlock()
+	order := make([]string, len(fake.callOrder))
+	copy(order, fake.callOrder)
+	return order
+}
+
 func (fake *FakeClient) recordInvocation(key string, args []interface{}) {
 	fake.invocationsMutex.Lock()
 	defer fake.invocationsMutex.Unlock()
+	fake.callOrder = append(fake.callOrder, key)
 	if fake.invocations == nil {
 		fake.invocations = map[string][][]interface{}{}
 	}

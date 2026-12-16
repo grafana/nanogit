@@ -129,6 +129,10 @@ type Client interface {
 	// GetBlob retrieves a blob (file content) by its object hash.
 	GetBlob(ctx context.Context, hash hash.Hash) (*Blob, error)
 
+	// GetBlobs retrieves several blobs by hash in one request, returned in
+	// the order of hashes.
+	GetBlobs(ctx context.Context, hashes []hash.Hash) ([]*Blob, error)
+
 	// GetBlobByPath retrieves a file by walking the tree hierarchy from
 	// rootHash to the given slash-separated path, e.g. "docs/README.md".
 	// Tip: pass Commit.Tree as the root.
