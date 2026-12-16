@@ -15,10 +15,8 @@ import (
 type FakeRawClient struct {
 	CanReadStub        func(context.Context) (bool, error)
 	canReadMutex       sync.RWMutex
-	canReadArgsForCall []struct {
-		arg1 context.Context
-	}
-	canReadReturns struct {
+	canReadArgsForCall []FakeRawClientCanReadArgs
+	canReadReturns     struct {
 		result1 bool
 		result2 error
 	}
@@ -28,10 +26,8 @@ type FakeRawClient struct {
 	}
 	CanWriteStub        func(context.Context) (bool, error)
 	canWriteMutex       sync.RWMutex
-	canWriteArgsForCall []struct {
-		arg1 context.Context
-	}
-	canWriteReturns struct {
+	canWriteArgsForCall []FakeRawClientCanWriteArgs
+	canWriteReturns     struct {
 		result1 bool
 		result2 error
 	}
@@ -41,11 +37,8 @@ type FakeRawClient struct {
 	}
 	FetchStub        func(context.Context, client.FetchOptions) (map[string]*protocol.PackfileObject, error)
 	fetchMutex       sync.RWMutex
-	fetchArgsForCall []struct {
-		arg1 context.Context
-		arg2 client.FetchOptions
-	}
-	fetchReturns struct {
+	fetchArgsForCall []FakeRawClientFetchArgs
+	fetchReturns     struct {
 		result1 map[string]*protocol.PackfileObject
 		result2 error
 	}
@@ -55,10 +48,8 @@ type FakeRawClient struct {
 	}
 	FetchReceivePackCapabilitiesStub        func(context.Context) ([]protocol.Capability, error)
 	fetchReceivePackCapabilitiesMutex       sync.RWMutex
-	fetchReceivePackCapabilitiesArgsForCall []struct {
-		arg1 context.Context
-	}
-	fetchReceivePackCapabilitiesReturns struct {
+	fetchReceivePackCapabilitiesArgsForCall []FakeRawClientFetchReceivePackCapabilitiesArgs
+	fetchReceivePackCapabilitiesReturns     struct {
 		result1 []protocol.Capability
 		result2 error
 	}
@@ -66,12 +57,19 @@ type FakeRawClient struct {
 		result1 []protocol.Capability
 		result2 error
 	}
+	FetchStreamStub        func(context.Context, client.FetchOptions, client.ObjectHandler) error
+	fetchStreamMutex       sync.RWMutex
+	fetchStreamArgsForCall []FakeRawClientFetchStreamArgs
+	fetchStreamReturns     struct {
+		result1 error
+	}
+	fetchStreamReturnsOnCall map[int]struct {
+		result1 error
+	}
 	IsAuthorizedStub        func(context.Context) (bool, error)
 	isAuthorizedMutex       sync.RWMutex
-	isAuthorizedArgsForCall []struct {
-		arg1 context.Context
-	}
-	isAuthorizedReturns struct {
+	isAuthorizedArgsForCall []FakeRawClientIsAuthorizedArgs
+	isAuthorizedReturns     struct {
 		result1 bool
 		result2 error
 	}
@@ -81,10 +79,8 @@ type FakeRawClient struct {
 	}
 	IsServerCompatibleStub        func(context.Context) (bool, error)
 	isServerCompatibleMutex       sync.RWMutex
-	isServerCompatibleArgsForCall []struct {
-		arg1 context.Context
-	}
-	isServerCompatibleReturns struct {
+	isServerCompatibleArgsForCall []FakeRawClientIsServerCompatibleArgs
+	isServerCompatibleReturns     struct {
 		result1 bool
 		result2 error
 	}
@@ -94,11 +90,8 @@ type FakeRawClient struct {
 	}
 	LsRefsStub        func(context.Context, client.LsRefsOptions) ([]protocol.RefLine, error)
 	lsRefsMutex       sync.RWMutex
-	lsRefsArgsForCall []struct {
-		arg1 context.Context
-		arg2 client.LsRefsOptions
-	}
-	lsRefsReturns struct {
+	lsRefsArgsForCall []FakeRawClientLsRefsArgs
+	lsRefsReturns     struct {
 		result1 []protocol.RefLine
 		result2 error
 	}
@@ -108,11 +101,8 @@ type FakeRawClient struct {
 	}
 	ReceivePackStub        func(context.Context, io.Reader) error
 	receivePackMutex       sync.RWMutex
-	receivePackArgsForCall []struct {
-		arg1 context.Context
-		arg2 io.Reader
-	}
-	receivePackReturns struct {
+	receivePackArgsForCall []FakeRawClientReceivePackArgs
+	receivePackReturns     struct {
 		result1 error
 	}
 	receivePackReturnsOnCall map[int]struct {
@@ -120,11 +110,8 @@ type FakeRawClient struct {
 	}
 	SmartInfoStub        func(context.Context, string) error
 	smartInfoMutex       sync.RWMutex
-	smartInfoArgsForCall []struct {
-		arg1 context.Context
-		arg2 string
-	}
-	smartInfoReturns struct {
+	smartInfoArgsForCall []FakeRawClientSmartInfoArgs
+	smartInfoReturns     struct {
 		result1 error
 	}
 	smartInfoReturnsOnCall map[int]struct {
@@ -132,11 +119,8 @@ type FakeRawClient struct {
 	}
 	UploadPackStub        func(context.Context, io.Reader) (io.ReadCloser, error)
 	uploadPackMutex       sync.RWMutex
-	uploadPackArgsForCall []struct {
-		arg1 context.Context
-		arg2 io.Reader
-	}
-	uploadPackReturns struct {
+	uploadPackArgsForCall []FakeRawClientUploadPackArgs
+	uploadPackReturns     struct {
 		result1 io.ReadCloser
 		result2 error
 	}
@@ -145,15 +129,76 @@ type FakeRawClient struct {
 		result2 error
 	}
 	invocations      map[string][][]interface{}
+	callOrder        []string
 	invocationsMutex sync.RWMutex
+}
+
+// FakeRawClientCanReadArgs holds the arguments of one call to CanRead.
+type FakeRawClientCanReadArgs struct {
+	Arg1 context.Context
+}
+
+// FakeRawClientCanWriteArgs holds the arguments of one call to CanWrite.
+type FakeRawClientCanWriteArgs struct {
+	Arg1 context.Context
+}
+
+// FakeRawClientFetchArgs holds the arguments of one call to Fetch.
+type FakeRawClientFetchArgs struct {
+	Arg1 context.Context
+	Arg2 client.FetchOptions
+}
+
+// FakeRawClientFetchReceivePackCapabilitiesArgs holds the arguments of one call to FetchReceivePackCapabilities.
+type FakeRawClientFetchReceivePackCapabilitiesArgs struct {
+	Arg1 context.Context
+}
+
+// FakeRawClientFetchStreamArgs holds the arguments of one call to FetchStream.
+type FakeRawClientFetchStreamArgs struct {
+	Arg1 context.Context
+	Arg2 client.FetchOptions
+	Arg3 client.ObjectHandler
+}
+
+// FakeRawClientIsAuthorizedArgs holds the arguments of one call to IsAuthorized.
+type FakeRawClientIsAuthorizedArgs struct {
+	Arg1 context.Context
+}
+
+// FakeRawClientIsServerCompatibleArgs holds the arguments of one call to IsServerCompatible.
+type FakeRawClientIsServerCompatibleArgs struct {
+	Arg1 context.Context
+}
+
+// FakeRawClientLsRefsArgs holds the arguments of one call to LsRefs.
+type FakeRawClientLsRefsArgs struct {
+	Arg1 context.Context
+	Arg2 client.LsRefsOptions
+}
+
+// FakeRawClientReceivePackArgs holds the arguments of one call to ReceivePack.
+type FakeRawClientReceivePackArgs struct {
+	Arg1 context.Context
+	Arg2 io.Reader
+}
+
+// FakeRawClientSmartInfoArgs holds the arguments of one call to SmartInfo.
+type FakeRawClientSmartInfoArgs struct {
+	Arg1 context.Context
+	Arg2 string
+}
+
+// FakeRawClientUploadPackArgs holds the arguments of one call to UploadPack.
+type FakeRawClientUploadPackArgs struct {
+	Arg1 context.Context
+	Arg2 io.Reader
 }
 
 func (fake *FakeRawClient) CanRead(arg1 context.Context) (bool, error) {
 	fake.canReadMutex.Lock()
 	ret, specificReturn := fake.canReadReturnsOnCall[len(fake.canReadArgsForCall)]
-	fake.canReadArgsForCall = append(fake.canReadArgsForCall, struct {
-		arg1 context.Context
-	}{arg1})
+	fake.canReadArgsForCall = append(fake.canReadArgsForCall, FakeRawClientCanReadArgs{arg1})
 	stub := fake.CanReadStub
 	fakeReturns := fake.canReadReturns
 	fake.recordInvocation("CanRead", []interface{}{arg1})
@@ -183,7 +228,15 @@ func (fake *FakeRawClient) CanReadArgsForCall(i int) context.Context {
 	fake.canReadMutex.RLock()
 	defer fake.canReadMutex.RUnlock()
 	argsForCall := fake.canReadArgsForCall[i]
-	return argsForCall.arg1
+	return argsForCall.Arg1
+}
+
+func (fake *FakeRawClient) CanReadArgs() []FakeRawClientCanReadArgs {
+	fake.canReadMutex.RLock()
+	defer fake.canReadMutex.RUnlock()
+	args := make([]FakeRawClientCanReadArgs, len(fake.canReadArgsForCall))
+	copy(args, fake.canReadArgsForCall)
+	return args
 }
 
 func (fake *FakeRawClient) CanReadReturns(result1 bool, result2 error) {
@@ -215,9 +268,7 @@ func (fake *FakeRawClient) CanReadReturnsOnCall(i int, result1 bool, result2 err
 func (fake *FakeRawClient) CanWrite(arg1 context.Context) (bool, error) {
 	fake.canWriteMutex.Lock()
 	ret, specificReturn := fake.canWriteReturnsOnCall[len(fake.canWriteArgsForCall)]
-	fake.canWriteArgsForCall = append(fake.canWriteArgsForCall, struct {
-		arg1 context.Context
-	}{arg1})
+	fake.canWriteArgsForCall = append(fake.canWriteArgsForCall, FakeRawClientCanWriteArgs{arg1})
 	stub := fake.CanWriteStub
 	fakeReturns := fake.canWriteReturns
 	fake.recordInvocation("CanWrite", []interface{}{arg1})
@@ -247,7 +298,15 @@ func (fake *FakeRawClient) CanWriteArgsForCall(i int) context.Context {
 	fake.canWriteMutex.RLock()
 	defer fake.canWriteMutex.RUnlock()
 	argsForCall := fake.canWriteArgsForCall[i]
-	return argsForCall.arg1
+	return argsForCall.Arg1
+}
+
+func (fake *FakeRawClient) CanWriteArgs() []FakeRawClientCanWriteArgs {
+	fake.canWriteMutex.RLock()
+	defer fake.canWriteMutex.RUnlock()
+	args := make([]FakeRawClientCanWriteArgs, len(fake.canWriteArgsForCall))
+	copy(args, fake.canWriteArgsForCall)
+	return args
 }
 
 func (fake *FakeRawClient) CanWriteReturns(result1 bool, result2 error) {
@@ -279,10 +338,7 @@ func (fake *FakeRawClient) CanWriteReturnsOnCall(i int, result1 bool, result2 er
 func (fake *FakeRawClient) Fetch(arg1 context.Context, arg2 client.FetchOptions) (map[string]*protocol.PackfileObject, error) {
 	fake.fetchMutex.Lock()
 	ret, specificReturn := fake.fetchReturnsOnCall[len(fake.fetchArgsForCall)]
-	fake.fetchArgsForCall = append(fake.fetchArgsForCall, struct {
-		arg1 context.Context
-		arg2 client.FetchOptions
-	}{arg1, arg2})
+	fake.fetchArgsForCall = append(fake.fetchArgsForCall, FakeRawClientFetchArgs{arg1, arg2})
 	stub := fake.FetchStub
 	fakeReturns := fake.fetchReturns
 	fake.recordInvocation("Fetch", []interface{}{arg1, arg2})
@@ -312,7 +368,15 @@ func (fake *FakeRawClient) FetchArgsForCall(i int) (context.Context, client.Fetc
 	fake.fetchMutex.RLock()
 	defer fake.fetchMutex.RUnlock()
 	argsForCall := fake.fetchArgsForCall[i]
-	return argsForCall.arg1, argsForCall.arg2
+	return argsForCall.Arg1, argsForCall.Arg2
+}
+
+func (fake *FakeRawClient) FetchArgs() []FakeRawClientFetchArgs {
+	fake.fetchMutex.RLock()
+	defer fake.fetchMutex.RUnlock()
+	args := make([]FakeRawClientFetchArgs, len(fake.fetchArgsForCall))
+	copy(args, fake.fetchArgsForCall)
+	return args
 }
 
 func (fake *FakeRawClient) FetchReturns(result1 map[string]*protocol.PackfileObject, result2 error) {
@@ -344,9 +408,7 @@ func (fake *FakeRawClient) FetchReturnsOnCall(i int, result1 map[string]*protoco
 func (fake *FakeRawClient) FetchReceivePackCapabilities(arg1 context.Context) ([]protocol.Capability, error) {
 	fake.fetchReceivePackCapabilitiesMutex.Lock()
 	ret, specificReturn := fake.fetchReceivePackCapabilitiesReturnsOnCall[len(fake.fetchReceivePackCapabilitiesArgsForCall)]
-	fake.fetchReceivePackCapabilitiesArgsForCall = append(fake.fetchReceivePackCapabilitiesArgsForCall, struct {
-		arg1 context.Context
-	}{arg1})
+	fake.fetchReceivePackCapabilitiesArgsForCall = append(fake.fetchReceivePackCapabilitiesArgsForCall, FakeRawClientFetchReceivePackCapabilitiesArgs{arg1})
 	stub := fake.FetchReceivePackCapabilitiesStub
 	fakeReturns := fake.fetchReceivePackCapabilitiesReturns
 	fake.recordInvocation("FetchReceivePackCapabilities", []interface{}{arg1})
@@ -376,7 +438,15 @@ func (fake *FakeRawClient) FetchReceivePackCapabilitiesArgsForCall(i int) contex
 	fake.fetchReceivePackCapabilitiesMutex.RLock()
 	defer fake.fetchReceivePackCapabilitiesMutex.RUnlock()
 	argsForCall := fake.fetchReceivePackCapabilitiesArgsForCall[i]
-	return argsForCall.arg1
+	return argsForCall.Arg1
+}
+
+func (fake *FakeRawClient) FetchReceivePackCapabilitiesArgs() []FakeRawClientFetchReceivePackCapabilitiesArgs {
+	fake.fetchReceivePackCapabilitiesMutex.RLock()
+	defer fake.fetchReceivePackCapabilitiesMutex.RUnlock()
+	args := make([]FakeRawClientFetchReceivePackCapabilitiesArgs, len(fake.fetchReceivePackCapabilitiesArgsForCall))
+	copy(args, fake.fetchReceivePackCapabilitiesArgsForCall)
+	return args
 }
 
 func (fake *FakeRawClient) FetchReceivePackCapabilitiesReturns(result1 []protocol.Capability, result2 error) {
@@ -405,12 +475,77 @@ func (fake *FakeRawClient) FetchReceivePackCapabilitiesReturnsOnCall(i int, resu
 	}{result1, result2}
 }
 
+func (fake *FakeRawClient) FetchStream(arg1 context.Context, arg2 client.FetchOptions, arg3 client.ObjectHandler) error {
+	fake.fetchStreamMutex.Lock()
+	ret, specificReturn := fake.fetchStreamReturnsOnCall[len(fake.fetchStreamArgsForCall)]
+	fake.fetchStreamArgsForCall = append(fake.fetchStreamArgsForCall, FakeRawClientFetchStreamArgs{arg1, arg2, arg3})
+	stub := fake.FetchStreamStub
+	fakeReturns := fake.fetchStreamReturns
+	fake.recordInvocation("FetchStream", []interface{}{arg1, arg2, arg3})
+	fake.fetchStreamMutex.Unlock()
+	if stub != nil {
+		return stub(arg1, arg2, arg3)
+	}
+	if specificReturn {
+		return ret.result1
+	}
+	return fakeReturns.result1
+}
+
+func (fake *FakeRawClient) FetchStreamCallCount() int {
+	fake.fetchStreamMutex.RLock()
+	defer fake.fetchStreamMutex.RUnlock()
+	return len(fake.fetchStreamArgsForCall)
+}
+
+func (fake *FakeRawClient) FetchStreamCalls(stub func(context.Context, client.FetchOptions, client.ObjectHandler) error) {
+	fake.fetchStreamMutex.Lock()
+	defer fake.fetchStreamMutex.Unlock()
+	fake.FetchStreamStub = stub
+}
+
+func (fake *FakeRawClient) FetchStreamArgsForCall(i int) (context.Context, client.FetchOptions, client.ObjectHandler) {
+	fake.fetchStreamMutex.RLock()
+	defer fake.fetchStreamMutex.RUnlock()
+	argsForCall := fake.fetchStreamArgsForCall[i]
+	return argsForCall.Arg1, argsForCall.Arg2, argsForCall.Arg3
+}
+
+func (fake *FakeRawClient) FetchStreamArgs() []FakeRawClientFetchStreamArgs {
+	fake.fetchStreamMutex.RLock()
+	defer fake.fetchStreamMutex.RUnlock()
+	args := make([]FakeRawClientFetchStreamArgs, len(fake.fetchStreamArgsForCall))
+	copy(args, fake.fetchStreamArgsForCall)
+	return args
+}
+
+func (fake *FakeRawClient) FetchStreamReturns(result1 error) {
+	fake.fetchStreamMutex.Lock()
+	defer fake.fetchStreamMutex.Unlock()
+	fake.FetchStreamStub = nil
+	fake.fetchStreamReturns = struct {
+		result1 error
+	}{result1}
+}
+
+func (fake *FakeRawClient) FetchStreamReturnsOnCall(i int, result1 error) {
+	fake.fetchStreamMutex.Lock()
+	defer fake.fetchStreamMutex.Unlock()
+	fake.FetchStreamStub = nil
+	if fake.fetchStreamReturnsOnCall == nil {
+		fake.fetchStreamReturnsOnCall = make(map[int]struct {
+			result1 error
+		})
+	}
+	fake.fetchStreamReturnsOnCall[i] = struct {
+		result1 error
+	}{result1}
+}
+
 func (fake *FakeRawClient) IsAuthorized(arg1 context.Context) (bool, error) {
 	fake.isAuthorizedMutex.Lock()
 	ret, specificReturn := fake.isAuthorizedReturnsOnCall[len(fake.isAuthorizedArgsForCall)]
-	fake.isAuthorizedArgsForCall = append(fake.isAuthorizedArgsForCall, struct {
-		arg1 context.Context
-	}{arg1})
+	fake.isAuthorizedArgsForCall = append(fake.isAuthorizedArgsForCall, FakeRawClientIsAuthorizedArgs{arg1})
 	stub := fake.IsAuthorizedStub
 	fakeReturns := fake.isAuthorizedReturns
 	fake.recordInvocation("IsAuthorized", []interface{}{arg1})
@@ -440,7 +575,15 @@ func (fake *FakeRawClient) IsAuthorizedArgsForCall(i int) context.Context {
 	fake.isAuthorizedMutex.RLock()
 	defer fake.isAuthorizedMutex.RUnlock()
 	argsForCall := fake.isAuthorizedArgsForCall[i]
-	return argsForCall.arg1
+	return argsForCall.Arg1
+}
+
+func (fake *FakeRawClient) IsAuthorizedArgs() []FakeRawClientIsAuthorizedArgs {
+	fake.isAuthorizedMutex.RLock()
+	defer fake.isAuthorizedMutex.RUnlock()
+	args := make([]FakeRawClientIsAuthorizedArgs, len(fake.isAuthorizedArgsForCall))
+	copy(args, fake.isAuthorizedArgsForCall)
+	return args
 }
 
 func (fake *FakeRawClient) IsAuthorizedReturns(result1 bool, result2 error) {
@@ -472,9 +615,7 @@ func (fake *FakeRawClient) IsAuthorizedReturnsOnCall(i int, result1 bool, result
 func (fake *FakeRawClient) IsServerCompatible(arg1 context.Context) (bool, error) {
 	fake.isServerCompatibleMutex.Lock()
 	ret, specificReturn := fake.isServerCompatibleReturnsOnCall[len(fake.isServerCompatibleArgsForCall)]
-	fake.isServerCompatibleArgsForCall = append(fake.isServerCompatibleArgsForCall, struct {
-		arg1 context.Context
-	}{arg1})
+	fake.isServerCompatibleArgsForCall = append(fake.isServerCompatibleArgsForCall, FakeRawClientIsServerCompatibleArgs{arg1})
 	stub := fake.IsServerCompatibleStub
 	fakeReturns := fake.isServerCompatibleReturns
 	fake.recordInvocation("IsServerCompatible", []interface{}{arg1})
@@ -504,7 +645,15 @@ func (fake *FakeRawClient) IsServerCompatibleArgsForCall(i int) context.Context 
 	fake.isServerCompatibleMutex.RLock()
 	defer fake.isServerCompatibleMutex.RUnlock()
 	argsForCall := fake.isServerCompatibleArgsForCall[i]
-	return argsForCall.arg1
+	return argsForCall.Arg1
+}
+
+func (fake *FakeRawClient) IsServerCompatibleArgs() []FakeRawClientIsServerCompatibleArgs {
+	fake.isServerCompatibleMutex.RLock()
+	defer fake.isServerCompatibleMutex.RUnlock()
+	args := make([]FakeRawClientIsServerCompatibleArgs, len(fake.isServerCompatibleArgsForCall))
+	copy(args, fake.isServerCompatibleArgsForCall)
+	return args
 }
 
 func (fake *FakeRawClient) IsServerCompatibleReturns(result1 bool, result2 error) {
@@ -536,10 +685,7 @@ func (fake *FakeRawClient) IsServerCompatibleReturnsOnCall(i int, result1 bool, 
 func (fake *FakeRawClient) LsRefs(arg1 context.Context, arg2 client.LsRefsOptions) ([]protocol.RefLine, error) {
 	fake.lsRefsMutex.Lock()
 	ret, specificReturn := fake.lsRefsReturnsOnCall[len(fake.lsRefsArgsForCall)]
-	fake.lsRefsArgsForCall = append(fake.lsRefsArgsForCall, struct {
-		arg1 context.Context
-		arg2 client.LsRefsOptions
-	}{arg1, arg2})
+	fake.lsRefsArgsForCall = append(fake.lsRefsArgsForCall, FakeRawClientLsRefsArgs{arg1, arg2})
 	stub := fake.LsRefsStub
 	fakeReturns := fake.lsRefsReturns
 	fake.recordInvocation("LsRefs", []interface{}{arg1, arg2})
@@ -569,7 +715,15 @@ func (fake *FakeRawClient) LsRefsArgsForCall(i int) (context.Context, client.LsR
 	fake.lsRefsMutex.RLock()
 	defer fake.lsRefsMutex.RUnlock()
 	argsForCall := fake.lsRefsArgsForCall[i]
-	return argsForCall.arg1, argsForCall.arg2
+	return argsForCall.Arg1, argsForCall.Arg2
+}
+
+func (fake *FakeRawClient) LsRefsArgs() []FakeRawClientLsRefsArgs {
+	fake.lsRefsMutex.RLock()
+	defer fake.lsRefsMutex.RUnlock()
+	args := make([]FakeRawClientLsRefsArgs, len(fake.lsRefsArgsForCall))
+	copy(args, fake.lsRefsArgsForCall)
+	return args
 }
 
 func (fake *FakeRawClient) LsRefsReturns(result1 []protocol.RefLine, result2 error) {
@@ -601,10 +755,7 @@ func (fake *FakeRawClient) LsRefsReturnsOnCall(i int, result1 []protocol.RefLine
 func (fake *FakeRawClient) ReceivePack(arg1 context.Context, arg2 io.Reader) error {
 	fake.receivePackMutex.Lock()
 	ret, specificReturn := fake.receivePackReturnsOnCall[len(fake.receivePackArgsForCall)]
-	fake.receivePackArgsForCall = append(fake.receivePackArgsForCall, struct {
-		arg1 context.Context
-		arg2 io.Reader
-	}{arg1, arg2})
+	fake.receivePackArgsForCall = append(fake.receivePackArgsForCall, FakeRawClientReceivePackArgs{arg1, arg2})
 	stub := fake.ReceivePackStub
 	fakeReturns := fake.receivePackReturns
 	fake.recordInvocation("ReceivePack", []interface{}{arg1, arg2})
@@ -634,7 +785,15 @@ func (fake *FakeRawClient) ReceivePackArgsForCall(i int) (context.Context, io.Re
 	fake.receivePackMutex.RLock()
 	defer fake.receivePackMutex.RUnlock()
 	argsForCall := fake.receivePackArgsForCall[i]
-	return argsForCall.arg1, argsForCall.arg2
+	return argsForCall.Arg1, argsForCall.Arg2
+}
+
+func (fake *FakeRawClient) ReceivePackArgs() []FakeRawClientReceivePackArgs {
+	fake.receivePackMutex.RLock()
+	defer fake.receivePackMutex.RUnlock()
+	args := make([]FakeRawClientReceivePackArgs, len(fake.receivePackArgsForCall))
+	copy(args, fake.receivePackArgsForCall)
+	return args
 }
 
 func (fake *FakeRawClient) ReceivePackReturns(result1 error) {
@@ -663,10 +822,7 @@ func (fake *FakeRawClient) ReceivePackReturnsOnCall(i int, result1 error) {
 func (fake *FakeRawClient) SmartInfo(arg1 context.Context, arg2 string) error {
 	fake.smartInfoMutex.Lock()
 	ret, specificReturn := fake.smartInfoReturnsOnCall[len(fake.smartInfoArgsForCall)]
-	fake.smartInfoArgsForCall = append(fake.smartInfoArgsForCall, struct {
-		arg1 context.Context
-		arg2 string
-	}{arg1, arg2})
+	fake.smartInfoArgsForCall = append(fake.smartInfoArgsForCall, FakeRawClientSmartInfoArgs{arg1, arg2})
 	stub := fake.SmartInfoStub
 	fakeReturns := fake.smartInfoReturns
 	fake.recordInvocation("SmartInfo", []interface{}{arg1, arg2})
@@ -696,7 +852,15 @@ func (fake *FakeRawClient) SmartInfoArgsForCall(i int) (context.Context, string)
 	fake.smartInfoMutex.RLock()
 	defer fake.smartInfoMutex.RUnlock()
 	argsForCall := fake.smartInfoArgsForCall[i]
-	return argsForCall.arg1, argsForCall.arg2
+	return argsForCall.Arg1, argsForCall.Arg2
+}
+
+func (fake *FakeRawClient) SmartInfoArgs() []FakeRawClientSmartInfoArgs {
+	fake.smartInfoMutex.RLock()
+	defer fake.smartInfoMutex.RUnlock()
+	args := make([]FakeRawClientSmartInfoArgs, len(fake.smartInfoArgsForCall))
+	copy(args, fake.smartInfoArgsForCall)
+	return args
 }
 
 func (fake *FakeRawClient) SmartInfoReturns(result1 error) {
@@ -725,10 +889,7 @@ func (fake *FakeRawClient) SmartInfoReturnsOnCall(i int, result1 error) {
 func (fake *FakeRawClient) UploadPack(arg1 context.Context, arg2 io.Reader) (io.ReadCloser, error) {
 	fake.uploadPackMutex.Lock()
 	ret, specificReturn := fake.uploadPackReturnsOnCall[len(fake.uploadPackArgsForCall)]
-	fake.uploadPackArgsForCall = append(fake.uploadPackArgsForCall, struct {
-		arg1 context.Context
-		arg2 io.Reader
-	}{arg1, arg2})
+	fake.uploadPackArgsForCall = append(fake.uploadPackArgsForCall, FakeRawClientUploadPackArgs{arg1, arg2})
 	stub := fake.UploadPackStub
 	fakeReturns := fake.uploadPackReturns
 	fake.recordInvocation("UploadPack", []interface{}{arg1, arg2})
@@ -758,7 +919,15 @@ func (fake *FakeRawClient) UploadPackArgsForCall(i int) (context.Context, io.Rea
 	fake.uploadPackMutex.RLock()
 	defer fake.uploadPackMutex.RUnlock()
 	argsForCall := fake.uploadPackArgsForCall[i]
-	return argsForCall.arg1, argsForCall.arg2
+	return argsForCall.Arg1, argsForCall.Arg2
+}
+
+func (fake *FakeRawClient) UploadPackArgs() []FakeRawClientUploadPackArgs {
+	fake.uploadPackMutex.RLock()
+	defer fake.uploadPackMutex.RUnlock()
+	args := make([]FakeRawClientUploadPackArgs, len(fake.uploadPackArgsForCall))
+	copy(args, fake.uploadPackArgsForCall)
+	return args
 }
 
 func (fake *FakeRawClient) UploadPackReturns(result1 io.ReadCloser, result2 error) {
@@ -797,9 +966,18 @@ func (fake *FakeRawClient) Invocations() map[string][][]interface{} {
 	return copiedInvocations
 }
 
+func (fake *FakeRawClient) CallOrder() []string {
+	fake.invocationsMutex.RLock()
+	defer fake.invocationsMutex.RUnlock()
+	order := make([]string, len(fake.callOrder))
+	copy(order, fake.callOrder)
+	return order
+}
+
 func (fake *FakeRawClient) recordInvocation(key string, args []interface{}) {
 	fake.invocationsMutex.Lock()
 	defer fake.invocationsMutex.Unlock()
+	fake.callOrder = append(fake.callOrder, key)
 	if fake.invocations == nil {
 		fake.invocations = map[string][][]interface{}{}
 	}

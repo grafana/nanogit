@@ -57,6 +57,17 @@ type CloneOptions struct {
 	// individual fetching (fetches multiple blobs concurrently).
 	// Recommended value: 4-10 depending on network conditions and server capacity.
 	Concurrency int
+
+	// SingleFetch clones a commit with one request when there are no include
+	// or exclude patterns, writing each file as it arrives. BatchSize and
+	// Concurrency are not used, and the object storage in the context is
+	// neither read nor filled.
+	SingleFetch bool
+
+	// StreamBlobs writes each file to disk as it arrives instead of holding a
+	// whole batch in memory, which makes large batches affordable. With
+	// BatchSize 0 the files are split evenly over Concurrency requests.
+	StreamBlobs bool
 }
 
 // CloneResult contains the results of a clone operation.
@@ -155,6 +166,10 @@ func (c *httpClient) Clone(ctx context.Context, opts CloneOptions) (*CloneResult
 		"exclude_paths", opts.ExcludePaths)
 
 	// Get the commit object
+	if opts.SingleFetch && len(opts.IncludePaths) == 0 && len(opts.ExcludePaths) == 0 {
+		return c.cloneWhole(ctx, opts)
+	}
+
 	commit, err := c.GetCommit(ctx, opts.Hash)
 	if err != nil {
 		return nil, fmt.Errorf("get commit %s: %w", opts.Hash.String(), err)
@@ -183,7 +198,11 @@ func (c *httpClient) Clone(ctx context.Context, opts CloneOptions) (*CloneResult
 	filteredTree, skipped := dropUnsafePaths(filteredTree, logger)
 
 	// Write files to filesystem
-	err = c.writeFilesToDisk(ctx, opts.Path, filteredTree, opts.BatchSize, opts.Concurrency)
+	if opts.StreamBlobs {
+		err = c.writeFilesStreamed(ctx, opts.Path, filteredTree, opts.BatchSize, opts.Concurrency)
+	} else {
+		err = c.writeFilesToDisk(ctx, opts.Path, filteredTree, opts.BatchSize, opts.Concurrency)
+	}
 	if err != nil {
 		return nil, fmt.Errorf("write files to disk: %w", err)
 	}
