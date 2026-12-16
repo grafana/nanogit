@@ -22,10 +22,17 @@ type FetchOptions struct {
 	NoCache      bool
 	NoProgress   bool
 	NoBlobFilter bool
-	Want         []hash.Hash
-	Done         bool // not sure why we need this one
-	Deepen       int
-	Shallow      bool
+	// Filter is a raw object filter spec such as "tree:0", sent when
+	// NoBlobFilter is not set. The server must support it.
+	Filter string
+	Want   []hash.Hash
+	// Have lists commits the caller does not need again. The server leaves
+	// out what it considers reachable from them, which is a hint, not a
+	// guarantee, so callers must cope with both extra and omitted objects.
+	Have    []hash.Hash
+	Done    bool // not sure why we need this one
+	Deepen  int
+	Shallow bool
 
 	// NoExtraObjects stops reading the packfile once all wanted objects have been found.
 	// This can significantly improve performance when fetching specific objects from large repositories,
@@ -149,8 +156,11 @@ func (c *rawClient) buildBasicPacks(opts FetchOptions) []protocol.Pack {
 		packs = append(packs, protocol.PackLine("no-progress\n"))
 	}
 
-	if opts.NoBlobFilter {
+	switch {
+	case opts.NoBlobFilter:
 		packs = append(packs, protocol.PackLine("filter blob:none\n"))
+	case opts.Filter != "":
+		packs = append(packs, protocol.PackLine("filter "+opts.Filter+"\n"))
 	}
 
 	return packs
@@ -169,6 +179,10 @@ func (c *rawClient) addWantPacks(packs []protocol.Pack, opts FetchOptions) []pro
 
 // addOptionalPacks adds optional pack lines and finishes the pack
 func (c *rawClient) addOptionalPacks(packs []protocol.Pack, opts FetchOptions) []protocol.Pack {
+	for _, have := range opts.Have {
+		packs = append(packs, protocol.PackLine(fmt.Sprintf("have %s\n", have.String())))
+	}
+
 	if opts.Deepen > 0 {
 		packs = append(packs, protocol.PackLine(fmt.Sprintf("deepen %d\n", opts.Deepen)))
 	}
