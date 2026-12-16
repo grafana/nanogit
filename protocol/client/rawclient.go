@@ -58,6 +58,9 @@ type RawClient interface {
 	// Fetch requests the objects named in opts.Want and returns the parsed
 	// pack-file objects keyed by hash.
 	Fetch(ctx context.Context, opts FetchOptions) (map[string]*protocol.PackfileObject, error)
+	// FetchStream requests the objects named in opts.Want and hands each one
+	// to handler as it is read, without keeping it or adding it to storage.
+	FetchStream(ctx context.Context, opts FetchOptions, handler ObjectHandler) error
 	// LsRefs lists the server's refs via the ls-refs command, optionally
 	// filtered by opts.Prefix.
 	LsRefs(ctx context.Context, opts LsRefsOptions) ([]protocol.RefLine, error)

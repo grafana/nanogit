@@ -34,6 +34,10 @@ func (m *mockRawClient) Fetch(ctx context.Context, opts client.FetchOptions) (ma
 	return nil, errors.New("not implemented")
 }
 
+func (m *mockRawClient) FetchStream(ctx context.Context, opts client.FetchOptions, handler client.ObjectHandler) error {
+	return errors.New("not implemented")
+}
+
 func (m *mockRawClient) LsRefs(ctx context.Context, opts client.LsRefsOptions) ([]protocol.RefLine, error) {
 	return nil, errors.New("not implemented")
 }
