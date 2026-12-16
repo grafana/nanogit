@@ -45,6 +45,7 @@ func main() {
 	dir := flags.String("dir", "", "clone: destination directory")
 	batchSize := flags.Int("batch-size", 0, "clone: blobs per request")
 	concurrency := flags.Int("concurrency", 0, "clone: parallel blob requests")
+	directoriesOnly := flags.Bool("directories-only", false, "clone: fetch only the included directories")
 	branch := flags.String("branch", "", "edit: new branch to push")
 	var include, paths stringList
 	flags.Var(&include, "include", "clone: include pattern, repeatable")
@@ -61,10 +62,11 @@ func main() {
 	switch os.Args[1] {
 	case "clone":
 		err = clone(ctx, client, res, nanogit.CloneOptions{
-			Path:         *dir,
-			IncludePaths: include,
-			BatchSize:    *batchSize,
-			Concurrency:  *concurrency,
+			Path:            *dir,
+			IncludePaths:    include,
+			BatchSize:       *batchSize,
+			Concurrency:     *concurrency,
+			DirectoriesOnly: *directoriesOnly,
 		})
 	case "edit":
 		err = edit(ctx, client, res, *branch, paths)
