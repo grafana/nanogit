@@ -9,10 +9,12 @@ import (
 	"fmt"
 	"net/url"
 	"os"
+	"path/filepath"
 	"time"
 
 	"github.com/grafana/nanogit"
 	"github.com/grafana/nanogit/options"
+	"github.com/grafana/nanogit/protocol"
 	"github.com/grafana/nanogit/protocol/hash"
 )
 
@@ -46,6 +48,7 @@ func main() {
 	batchSize := flags.Int("batch-size", 0, "clone: blobs per request")
 	concurrency := flags.Int("concurrency", 0, "clone: parallel blob requests")
 	branch := flags.String("branch", "", "edit: new branch to push")
+	manifest := flags.String("manifest", "", "clone: write the cloned tree here; edit: start from this tree and the files in -dir")
 	var include, paths stringList
 	flags.Var(&include, "include", "clone: include pattern, repeatable")
 	flags.Var(&paths, "path", "edit: path to modify, repeatable")
@@ -60,14 +63,18 @@ func main() {
 	res := &result{PhasesMS: map[string]int64{}}
 	switch os.Args[1] {
 	case "clone":
-		err = clone(ctx, client, res, nanogit.CloneOptions{
+		err = clone(ctx, client, res, *manifest, nanogit.CloneOptions{
 			Path:         *dir,
 			IncludePaths: include,
 			BatchSize:    *batchSize,
 			Concurrency:  *concurrency,
 		})
 	case "edit":
-		err = edit(ctx, client, res, *branch, paths)
+		if *manifest != "" {
+			err = editFromClone(ctx, client, res, *branch, *dir, *manifest, paths)
+		} else {
+			err = edit(ctx, client, res, *branch, paths)
+		}
 	default:
 		err = fmt.Errorf("unknown command %q", os.Args[1])
 	}
@@ -100,7 +107,7 @@ func newClient(repoURL string) (nanogit.Client, error) {
 	return nanogit.NewHTTPClient(u.String(), opts...)
 }
 
-func clone(ctx context.Context, client nanogit.Client, res *result, opts nanogit.CloneOptions) error {
+func clone(ctx context.Context, client nanogit.Client, res *result, manifestPath string, opts nanogit.CloneOptions) error {
 	start := time.Now()
 	ref, err := client.GetRef(ctx, mainBranch)
 	if err != nil {
@@ -118,7 +125,74 @@ func clone(ctx context.Context, client nanogit.Client, res *result, opts nanogit
 
 	res.Commit = cloned.Commit.Hash.String()
 	res.Files = cloned.FilteredFiles
+	if manifestPath != "" {
+		return writeManifest(manifestPath, cloned.Commit.Hash, cloned.FlatTree)
+	}
 	return nil
+}
+
+// manifest is what an agent keeps next to a clone so it can push without
+// listing the repository again.
+type manifest struct {
+	Commit  string          `json:"commit"`
+	Tree    string          `json:"tree"`
+	Entries []manifestEntry `json:"entries"`
+}
+
+type manifestEntry struct {
+	Path string `json:"path"`
+	Mode uint32 `json:"mode"`
+	Hash string `json:"hash"`
+}
+
+func writeManifest(path string, commit hash.Hash, tree *nanogit.FlatTree) error {
+	m := manifest{Commit: commit.String(), Tree: tree.Hash.String(), Entries: make([]manifestEntry, len(tree.Entries))}
+	for i, entry := range tree.Entries {
+		m.Entries[i] = manifestEntry{Path: entry.Path, Mode: entry.Mode, Hash: entry.Hash.String()}
+	}
+	data, err := json.Marshal(m)
+	if err != nil {
+		return fmt.Errorf("encode manifest: %w", err)
+	}
+	return os.WriteFile(path, data, 0o600)
+}
+
+func readManifest(path string) (hash.Hash, *nanogit.FlatTree, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return hash.Zero, nil, fmt.Errorf("read manifest: %w", err)
+	}
+	var m manifest
+	if err := json.Unmarshal(data, &m); err != nil {
+		return hash.Zero, nil, fmt.Errorf("decode manifest: %w", err)
+	}
+	commit, err := hash.FromHex(m.Commit)
+	if err != nil {
+		return hash.Zero, nil, fmt.Errorf("manifest commit: %w", err)
+	}
+	root, err := hash.FromHex(m.Tree)
+	if err != nil {
+		return hash.Zero, nil, fmt.Errorf("manifest tree: %w", err)
+	}
+	tree := &nanogit.FlatTree{Hash: root, Entries: make([]nanogit.FlatTreeEntry, len(m.Entries))}
+	for i, entry := range m.Entries {
+		entryHash, err := hash.FromHex(entry.Hash)
+		if err != nil {
+			return hash.Zero, nil, fmt.Errorf("manifest entry %s: %w", entry.Path, err)
+		}
+		entryType := protocol.ObjectTypeBlob
+		if entry.Mode == 0o40000 {
+			entryType = protocol.ObjectTypeTree
+		}
+		tree.Entries[i] = nanogit.FlatTreeEntry{
+			Name: filepath.Base(entry.Path),
+			Path: entry.Path,
+			Mode: entry.Mode,
+			Hash: entryHash,
+			Type: entryType,
+		}
+	}
+	return commit, tree, nil
 }
 
 // edit reads each path, appends a line and pushes the result as one commit on
@@ -131,37 +205,63 @@ func edit(ctx context.Context, client nanogit.Client, res *result, branch string
 	}
 	res.phase("resolve", start)
 
-	// One tree listing plus one request per file is the cheapest way to read
-	// known paths; GetBlobByPath costs a request per directory level instead.
+	// One tree listing and one blob request is the cheapest way to read known paths.
 	start = time.Now()
 	tree, err := client.GetFlatTree(ctx, base.Hash)
 	if err != nil {
 		return fmt.Errorf("list tree: %w", err)
 	}
-	hashes := make(map[string]hash.Hash, len(tree.Entries))
+	byPath := make(map[string]hash.Hash, len(tree.Entries))
 	for _, entry := range tree.Entries {
-		hashes[entry.Path] = entry.Hash
+		byPath[entry.Path] = entry.Hash
 	}
-	contents := make(map[string][]byte, len(paths))
-	for _, path := range paths {
-		blobHash, ok := hashes[path]
+	hashes := make([]hash.Hash, len(paths))
+	for i, path := range paths {
+		blobHash, ok := byPath[path]
 		if !ok {
 			return fmt.Errorf("read %s: not in the tree", path)
 		}
-		blob, err := client.GetBlob(ctx, blobHash)
-		if err != nil {
-			return fmt.Errorf("read %s: %w", path, err)
-		}
-		contents[path] = blob.Content
+		hashes[i] = blobHash
+	}
+	blobs, err := client.GetBlobs(ctx, hashes)
+	if err != nil {
+		return fmt.Errorf("read %d files: %w", len(paths), err)
+	}
+	contents := make(map[string][]byte, len(paths))
+	for i, path := range paths {
+		contents[path] = append(blobs[i].Content, "\nedited by the agent-loop benchmark\n"...)
 	}
 	res.phase("read", start)
 
-	start = time.Now()
-	ref := nanogit.Ref{Name: "refs/heads/" + branch, Hash: base.Hash}
-	if err := client.CreateRef(ctx, ref); err != nil {
-		return fmt.Errorf("create %s: %w", ref.Name, err)
+	return commitAndPush(ctx, client, res, branch, base.Hash, tree, paths, contents)
+}
+
+// editFromClone pushes files already edited in a clone made earlier: the
+// content comes from dir and the tree from the manifest, so nothing is read
+// from the remote.
+func editFromClone(ctx context.Context, client nanogit.Client, res *result, branch, dir, manifestPath string, paths []string) error {
+	start := time.Now()
+	base, tree, err := readManifest(manifestPath)
+	if err != nil {
+		return err
 	}
-	writer, err := client.NewStagedWriter(ctx, ref)
+	contents := make(map[string][]byte, len(paths))
+	for _, path := range paths {
+		content, err := os.ReadFile(filepath.Join(dir, filepath.FromSlash(path)))
+		if err != nil {
+			return fmt.Errorf("read %s: %w", path, err)
+		}
+		contents[path] = content
+	}
+	res.phase("read", start)
+
+	return commitAndPush(ctx, client, res, branch, base, tree, paths, contents)
+}
+
+func commitAndPush(ctx context.Context, client nanogit.Client, res *result, branch string, base hash.Hash, tree *nanogit.FlatTree, paths []string, contents map[string][]byte) error {
+	start := time.Now()
+	ref := nanogit.Ref{Name: "refs/heads/" + branch, Hash: base}
+	writer, err := client.NewStagedWriter(ctx, ref, nanogit.WithBaseTree(tree), nanogit.WithNewRef())
 	if err != nil {
 		return fmt.Errorf("create writer: %w", err)
 	}
@@ -169,8 +269,7 @@ func edit(ctx context.Context, client nanogit.Client, res *result, branch string
 
 	start = time.Now()
 	for _, path := range paths {
-		edited := append(contents[path], "\nedited by the agent-loop benchmark\n"...)
-		if _, err := writer.UpdateBlob(ctx, path, edited); err != nil {
+		if _, err := writer.UpdateBlob(ctx, path, contents[path]); err != nil {
 			return fmt.Errorf("update %s: %w", path, err)
 		}
 	}

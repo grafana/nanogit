@@ -201,6 +201,27 @@ func (a *agentLoop) runRepository(ctx context.Context, t *testing.T, size, remot
 				}
 				return a.nanogit(ctx, args...)
 			}},
+			{
+				client: "nanogit-persistent",
+				prepare: func(ctx context.Context, dir string) error {
+					_, err := a.nanogit(ctx, "clone", "-url", remote, "-dir", filepath.Join(dir, "work"),
+						"-manifest", filepath.Join(dir, "manifest.json"), "-batch-size", "50", "-concurrency", "10")
+					return err
+				},
+				run: func(ctx context.Context, dir string) (agentRun, error) {
+					for _, p := range paths {
+						if err := appendLine(filepath.Join(dir, "work", filepath.FromSlash(p))); err != nil {
+							return agentRun{}, err
+						}
+					}
+					args := []string{"edit", "-url", remote, "-branch", branch("nanogit-persistent"),
+						"-dir", filepath.Join(dir, "work"), "-manifest", filepath.Join(dir, "manifest.json")}
+					for _, p := range paths {
+						args = append(args, "-path", p)
+					}
+					return a.nanogit(ctx, args...)
+				},
+			},
 			{client: "git-sparse", run: func(ctx context.Context, dir string) (agentRun, error) {
 				stats, err := a.git.CloneSparse(ctx, remote, dir, sparse)
 				if err != nil {

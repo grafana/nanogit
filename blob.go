@@ -81,6 +81,46 @@ func (c *httpClient) GetBlob(ctx context.Context, blobID hash.Hash) (*Blob, erro
 	return nil, NewObjectNotFoundError(blobID)
 }
 
+// GetBlobs retrieves several blobs in one request, returned in the order of hashes.
+func (c *httpClient) GetBlobs(ctx context.Context, hashes []hash.Hash) ([]*Blob, error) {
+	if len(hashes) == 0 {
+		return nil, nil
+	}
+
+	seen := make(map[string]bool, len(hashes))
+	want := make([]hash.Hash, 0, len(hashes))
+	for _, h := range hashes {
+		if !seen[h.String()] {
+			seen[h.String()] = true
+			want = append(want, h)
+		}
+	}
+
+	objects, err := c.Fetch(ctx, client.FetchOptions{
+		NoProgress:       true,
+		Want:             want,
+		Done:             true,
+		NoExtraObjects:   true,
+		MaxResponseBytes: c.limits.MultiObjectFetchMaxBytes,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("fetch %d blobs: %w", len(want), err)
+	}
+
+	blobs := make([]*Blob, len(hashes))
+	for i, h := range hashes {
+		obj, ok := objects[h.String()]
+		if !ok {
+			return nil, NewObjectNotFoundError(h)
+		}
+		if obj.Type != protocol.ObjectTypeBlob {
+			return nil, NewUnexpectedObjectTypeError(h, protocol.ObjectTypeBlob, obj.Type)
+		}
+		blobs[i] = &Blob{Hash: h, Content: obj.Data}
+	}
+	return blobs, nil
+}
+
 // Blob represents a Git blob object, which stores the content of a file.
 // In Git, all file content is stored as blob objects in the object database.
 type Blob struct {

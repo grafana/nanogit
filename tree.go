@@ -152,6 +152,10 @@ type FlatTree struct {
 	Entries []FlatTreeEntry
 	// Hash is the SHA-1 hash of the root tree object
 	Hash hash.Hash
+
+	// submodules holds the gitlink entries, which Entries leaves out, so a
+	// writer given this tree can keep them.
+	submodules []FlatTreeEntry
 }
 
 // TreeEntry represents a single entry in a Git tree object.
@@ -206,8 +210,12 @@ type Tree struct {
 //	    fmt.Printf("%s (%s)\n", entry.Path, entry.Type)
 //	}
 func (c *httpClient) GetFlatTree(ctx context.Context, commitHash hash.Hash) (*FlatTree, error) {
-	flatTree, _, err := c.getFlatTreeWithSubmodules(ctx, commitHash)
-	return flatTree, err
+	flatTree, submodules, err := c.getFlatTreeWithSubmodules(ctx, commitHash)
+	if err != nil {
+		return nil, err
+	}
+	flatTree.submodules = submodules
+	return flatTree, nil
 }
 
 // getFlatTreeWithSubmodules behaves like GetFlatTree but also returns any
