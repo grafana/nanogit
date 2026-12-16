@@ -163,6 +163,7 @@ func (a *agentLoop) runRepository(ctx context.Context, t *testing.T, size, remot
 		operation := fmt.Sprintf("ScopedClone%dpct", percent)
 		a.measure(ctx, t, operation, size, count, []agentVariant{
 			{client: "nanogit-50x10", run: nanogitClone(include, "-batch-size", "50", "-concurrency", "10"), verify: matchesReference(inScope)},
+			{client: "nanogit-dirs-only", run: nanogitClone(include, "-directories-only"), verify: matchesReference(inScope)},
 			{client: "git-sparse", verify: matchesReference(inScope), run: func(ctx context.Context, dir string) (agentRun, error) {
 				return gitRun(a.git.CloneSparse(ctx, remote, dir, sparse))
 			}},
