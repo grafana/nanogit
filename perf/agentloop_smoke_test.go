@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -75,7 +76,7 @@ func TestAgentLoopSmoke(t *testing.T) {
 	loop.runRepository(context.Background(), t, "smoke", "http://"+proxy.Addr()+"/smoke.git")
 
 	results := loop.collector.GetResults()
-	require.Len(t, results, 3+2+2+3+3, "full clone, two scoped clones and two edits")
+	require.Len(t, results, 3+2+2+3+3+5, "full clone, two scoped clones, two edits and a compare")
 	for _, r := range results {
 		name := r.Operation + "/" + r.Client
 		assert.True(t, r.Success, "%s: %s", name, r.Error)
@@ -90,6 +91,61 @@ func TestAgentLoopSmoke(t *testing.T) {
 		}
 	}
 	t.Log("\n" + renderAgentLoopReport(agentLoopEnv{Runs: loop.runs}, results))
+
+	// Every nanogit compare path must agree on every kind of change.
+	bare := filepath.Join(root, "smoke.git")
+	work := filepath.Join(t.TempDir(), "shapes")
+	runGit := func(dir string, args ...string) string {
+		cmd := exec.Command("git", args...)
+		cmd.Dir = dir
+		cmd.Env = append(os.Environ(),
+			"GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_SYSTEM=/dev/null",
+			"GIT_AUTHOR_NAME=Performance Test", "GIT_AUTHOR_EMAIL=test@example.com",
+			"GIT_COMMITTER_NAME=Performance Test", "GIT_COMMITTER_EMAIL=test@example.com",
+		)
+		output, err := cmd.CombinedOutput()
+		require.NoError(t, err, "git %s: %s", strings.Join(args, " "), output)
+		return strings.TrimSpace(string(output))
+	}
+	runGit("", "clone", "--quiet", bare, work)
+	require.NoError(t, appendLine(filepath.Join(work, "api", "file0.txt")))
+	require.NoError(t, os.Remove(filepath.Join(work, "docs", "file1.txt")))
+	require.NoError(t, os.RemoveAll(filepath.Join(work, "web", "static")))
+	require.NoError(t, os.Rename(filepath.Join(work, "docs", "file3.txt"), filepath.Join(work, "docs", "renamed.txt")))
+	require.NoError(t, os.MkdirAll(filepath.Join(work, "new", "deep", "dir"), 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(work, "new", "deep", "dir", "file.txt"), []byte("new\n"), 0o644))
+	require.NoError(t, os.Remove(filepath.Join(work, "api", "v1", "file2.txt")))
+	require.NoError(t, os.MkdirAll(filepath.Join(work, "api", "v1", "file2.txt"), 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(work, "api", "v1", "file2.txt", "inner.txt"), []byte("was a file\n"), 0o644))
+	runGit(work, "add", "-A")
+	runGit(work, "commit", "--quiet", "-m", "Shapes")
+	runGit(work, "push", "--quiet", "origin", "HEAD:refs/heads/shapes")
+	base, head := runGit(work, "rev-parse", "HEAD^"), runGit(work, "rev-parse", "HEAD")
+
+	remote := "http://" + proxy.Addr() + "/smoke.git"
+	listing, err := loop.nanogit(context.Background(), "compare", "-url", remote, "-base", base, "-head", head)
+	require.NoError(t, err)
+	walked, err := loop.nanogit(context.Background(), "compare", "-url", remote, "-base", base, "-head", head, "-changed-trees-only")
+	require.NoError(t, err)
+	manifestPath := filepath.Join(t.TempDir(), "manifest.json")
+	_, err = loop.nanogit(context.Background(), "tree", "-url", remote, "-base", base, "-manifest", manifestPath)
+	require.NoError(t, err)
+	onKnownBase, err := loop.nanogit(context.Background(), "compare", "-url", remote, "-base", base, "-head", head, "-manifest", manifestPath)
+	require.NoError(t, err)
+	require.NotEmpty(t, listing.Changes)
+	require.Equal(t, listing.Changes, walked.Changes)
+	require.Equal(t, listing.Changes, onKnownBase.Changes)
+
+	var files []string
+	for _, change := range walked.Changes {
+		if !strings.HasSuffix(change, "/") {
+			files = append(files, change)
+		}
+	}
+	// CompareCommits does not report a file replaced by a directory as deleted; git does.
+	want := slices.DeleteFunc(strings.Split(runGit(work, "diff", "--name-status", "--no-renames", base, head), "\n"),
+		func(line string) bool { return line == "D\tapi/v1/file2.txt" })
+	require.ElementsMatch(t, want, files)
 }
 
 // seedSmokeRepository creates a bare repository with nested directories, an

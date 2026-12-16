@@ -100,6 +100,12 @@ type CompareCommitsOptions struct {
 	// as a single renamed file instead of separate delete and add entries.
 	// Enable it with WithRenameDetection.
 	DetectRenames bool
+	// ChangedTreesOnly reads only the directories that differ between the
+	// two commits. Enable it with WithChangedTreesOnly.
+	ChangedTreesOnly bool
+	// KnownBase is the base commit's tree when the caller already has it.
+	// Set it with WithKnownBase.
+	KnownBase *FlatTree
 }
 
 // CompareCommitsOption configures CompareCommits behavior.
@@ -112,6 +118,24 @@ type CompareCommitsOption func(*CompareCommitsOptions)
 func WithRenameDetection() CompareCommitsOption {
 	return func(opts *CompareCommitsOptions) {
 		opts.DetectRenames = true
+	}
+}
+
+// WithChangedTreesOnly makes CompareCommits read only the directories that
+// differ, one request per directory level, instead of listing both commits in
+// full. The result is the same. The server must support the "tree:0" object filter.
+func WithChangedTreesOnly() CompareCommitsOption {
+	return func(opts *CompareCommitsOptions) {
+		opts.ChangedTreesOnly = true
+	}
+}
+
+// WithKnownBase gives CompareCommits the tree of the base commit, as returned
+// by GetFlatTree for it, so only what the head commit changed is downloaded.
+// The tree is trusted to be the base commit's.
+func WithKnownBase(tree *FlatTree) CompareCommitsOption {
+	return func(opts *CompareCommitsOptions) {
+		opts.KnownBase = tree
 	}
 }
 
@@ -178,6 +202,22 @@ func (c *httpClient) CompareCommits(ctx context.Context, baseCommit, headCommit 
 		"detect_renames", options.DetectRenames)
 
 	ctx, _ = storage.FromContextOrInMemory(ctx)
+
+	if options.KnownBase != nil {
+		headTree, err := c.treeOnTopOf(ctx, options.KnownBase, baseCommit, headCommit)
+		if err != nil {
+			return nil, err
+		}
+		return c.compareTrees(options.KnownBase, headTree, options), nil
+	}
+
+	if options.ChangedTreesOnly {
+		baseTree, headTree, err := c.changedTrees(ctx, baseCommit, headCommit)
+		if err != nil {
+			return nil, err
+		}
+		return c.compareTrees(baseTree, headTree, options), nil
+	}
 
 	// Fetch both trees concurrently to improve performance
 	type treeResult struct {

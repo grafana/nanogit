@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"os/exec"
+	"strings"
 )
 
 // Baselines for the agent-loop benchmark. They ignore user and system git
@@ -21,15 +22,20 @@ var agentGitEnv = []string{
 }
 
 func (c *GitCLIClient) runAgentGit(ctx context.Context, dir string, stats *ProcStats, args ...string) error {
+	_, err := c.agentGitOutput(ctx, dir, stats, args...)
+	return err
+}
+
+func (c *GitCLIClient) agentGitOutput(ctx context.Context, dir string, stats *ProcStats, args ...string) ([]byte, error) {
 	// Apple's git reads a built-in config that the environment cannot disable;
 	// its keychain helper would store the test credentials and cost a process per command.
 	base := []string{"-c", "credential.helper=", "-c", "gc.auto=0", "-c", "maintenance.auto=false"}
 	cmd := exec.CommandContext(ctx, "git", append(base, args...)...)
 	cmd.Dir = dir
 	cmd.Env = append(os.Environ(), agentGitEnv...)
-	_, run, err := RunMeasured(cmd)
+	output, run, err := RunMeasured(cmd)
 	stats.Add(run)
-	return err
+	return output, err
 }
 
 // CloneShallow is the naive baseline: a depth-1 clone of the default branch into dir.
@@ -72,4 +78,39 @@ func (c *GitCLIClient) CommitAndPush(ctx context.Context, dir, branch, message s
 		}
 	}
 	return stats, nil
+}
+
+// CompareRefs lists the files that differ between two refs as "status<TAB>path"
+// lines. With fresh set, dir is new and both refs are fetched without blobs,
+// the expert baseline; otherwise dir is a clone with baseRef checked out, the
+// persistent-clone baseline, and only headRef is fetched.
+func (c *GitCLIClient) CompareRefs(ctx context.Context, repoURL, dir, baseRef, headRef string, fresh bool) ([]string, ProcStats, error) {
+	var stats ProcStats
+	steps := [][]string{
+		{"fetch", "--quiet", "--depth", "1", "--no-tags", "origin", "+" + headRef + ":refs/compare/head"},
+	}
+	diffBase := "HEAD"
+	if fresh {
+		steps = [][]string{
+			{"init", "--quiet"},
+			{"remote", "add", "origin", repoURL},
+			{"fetch", "--quiet", "--depth", "1", "--no-tags", "--filter=blob:none", "origin",
+				"+" + baseRef + ":refs/compare/base", "+" + headRef + ":refs/compare/head"},
+		}
+		diffBase = "refs/compare/base"
+	}
+	for _, args := range steps {
+		if err := c.runAgentGit(ctx, dir, &stats, args...); err != nil {
+			return nil, stats, err
+		}
+	}
+	output, err := c.agentGitOutput(ctx, dir, &stats, "diff", "--name-status", "--no-renames", diffBase, "refs/compare/head")
+	if err != nil {
+		return nil, stats, err
+	}
+	lines := strings.TrimSpace(string(output))
+	if lines == "" {
+		return nil, stats, nil
+	}
+	return strings.Split(lines, "\n"), stats, nil
 }
