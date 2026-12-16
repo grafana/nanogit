@@ -127,6 +127,8 @@ Every run is a new process in an empty directory. Both clients go through a coun
 
 The table is logged and saved to `reports/agentloop_<timestamp>.md`; the raw runs, with per-phase timings for nanogit, go to the JSON report next to it.
 
+The latest committed results are in [AGENTLOOP_REPORT.md](AGENTLOOP_REPORT.md).
+
 ## Clone Performance Testing
 
 nanogit includes specialized performance tests for the `Clone` operation that measure real-world cloning performance against production repositories. These tests are separate from the standard performance suite because they interact with external repositories and take longer to execute.
