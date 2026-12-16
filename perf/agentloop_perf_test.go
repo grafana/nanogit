@@ -39,6 +39,7 @@ type agentVariant struct {
 type agentRun struct {
 	clients.ProcStats
 	PhasesMS map[string]int64
+	Changes  []string // compare: "status<TAB>path" lines
 }
 
 type agentLoop struct {
@@ -220,6 +221,80 @@ func (a *agentLoop) runRepository(ctx context.Context, t *testing.T, size, remot
 			},
 		})
 	}
+
+	a.compareBranch(ctx, t, size, remote, pickEditPaths(files, 10))
+}
+
+// compareBranch pushes a branch that edits paths, then measures listing what
+// it changed against main: what an agent does to show its work.
+func (a *agentLoop) compareBranch(ctx context.Context, t *testing.T, size, remote string, paths []string) {
+	setup := t.TempDir()
+	_, err := a.git.CloneShallow(ctx, remote, setup)
+	require.NoError(t, err)
+	for _, p := range paths {
+		require.NoError(t, appendLine(filepath.Join(setup, filepath.FromSlash(p))))
+	}
+	branch := fmt.Sprintf("agentloop/compare-%d", time.Now().UnixNano())
+	_, err = a.git.CommitAndPush(ctx, setup, branch, "Agent loop compare")
+	require.NoError(t, err)
+	base := commandOutput("git", "-C", setup, "rev-parse", "HEAD^")
+	head := commandOutput("git", "-C", setup, "rev-parse", "HEAD")
+
+	want := make([]string, len(paths))
+	for i, p := range paths {
+		want[i] = "M\t" + p
+	}
+	slices.Sort(want)
+	check := func(got []string) error {
+		got = slices.Clone(got)
+		slices.Sort(got)
+		if !slices.Equal(got, want) {
+			return fmt.Errorf("compare listed %d changes, want the %d edited paths: %v", len(got), len(want), got)
+		}
+		return nil
+	}
+	nanogitCompare := func(extra ...string) func(context.Context, string) (agentRun, error) {
+		return func(ctx context.Context, _ string) (agentRun, error) {
+			run, err := a.nanogit(ctx, append([]string{"compare", "-url", remote, "-base", base, "-head", head}, extra...)...)
+			if err != nil {
+				return run, err
+			}
+			return run, check(run.Changes)
+		}
+	}
+	gitCompare := func(fresh bool) func(context.Context, string) (agentRun, error) {
+		return func(ctx context.Context, dir string) (agentRun, error) {
+			changes, stats, err := a.git.CompareRefs(ctx, remote, dir, "refs/heads/main", "refs/heads/"+branch, fresh)
+			if err != nil {
+				return agentRun{ProcStats: stats}, err
+			}
+			return agentRun{ProcStats: stats}, check(changes)
+		}
+	}
+
+	a.measure(ctx, t, "CompareBranch10", size, len(paths), []agentVariant{
+		{client: "nanogit", run: nanogitCompare()},
+		{client: "nanogit-changed-trees", run: nanogitCompare("-changed-trees-only")},
+		{
+			client: "nanogit-known-base",
+			prepare: func(ctx context.Context, dir string) error {
+				_, err := a.nanogit(ctx, "tree", "-url", remote, "-base", base, "-manifest", filepath.Join(dir, "manifest.json"))
+				return err
+			},
+			run: func(ctx context.Context, dir string) (agentRun, error) {
+				return nanogitCompare("-manifest", filepath.Join(dir, "manifest.json"))(ctx, dir)
+			},
+		},
+		{client: "git-blobless", run: gitCompare(true)},
+		{
+			client: "git-persistent",
+			prepare: func(ctx context.Context, dir string) error {
+				_, err := a.git.CloneShallow(ctx, remote, dir)
+				return err
+			},
+			run: gitCompare(false),
+		},
+	})
 }
 
 // measure runs every variant a.runs times, each in an empty directory, and records each run.
@@ -292,11 +367,13 @@ func (a *agentLoop) nanogit(ctx context.Context, args ...string) (agentRun, erro
 	}
 	var printed struct {
 		PhasesMS map[string]int64 `json:"phases_ms"`
+		Changes  []string         `json:"changes"`
 	}
 	if err := json.Unmarshal(stdout, &printed); err != nil {
 		return run, fmt.Errorf("parse agentloop output: %w", err)
 	}
 	run.PhasesMS = printed.PhasesMS
+	run.Changes = printed.Changes
 	return run, nil
 }
 
