@@ -75,7 +75,7 @@ func TestAgentLoopSmoke(t *testing.T) {
 	loop.runRepository(context.Background(), t, "smoke", "http://"+proxy.Addr()+"/smoke.git")
 
 	results := loop.collector.GetResults()
-	require.Len(t, results, 3+2+2+3+3, "full clone, two scoped clones and two edits")
+	require.Len(t, results, 4+2+2+3+3, "full clone, two scoped clones and two edits")
 	for _, r := range results {
 		name := r.Operation + "/" + r.Client
 		assert.True(t, r.Success, "%s: %s", name, r.Error)

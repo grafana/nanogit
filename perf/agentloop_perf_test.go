@@ -140,6 +140,7 @@ func (a *agentLoop) runRepository(ctx context.Context, t *testing.T, size, remot
 
 	full := []agentVariant{
 		{client: "nanogit-50x10", run: nanogitClone(nil, "-batch-size", "50", "-concurrency", "10"), verify: matchesReference(everything)},
+		{client: "nanogit-single-fetch", run: nanogitClone(nil, "-single-fetch"), verify: matchesReference(everything)},
 		{client: "git-shallow", run: func(ctx context.Context, dir string) (agentRun, error) {
 			return gitRun(a.git.CloneShallow(ctx, remote, dir))
 		}},

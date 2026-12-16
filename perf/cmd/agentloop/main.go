@@ -45,6 +45,7 @@ func main() {
 	dir := flags.String("dir", "", "clone: destination directory")
 	batchSize := flags.Int("batch-size", 0, "clone: blobs per request")
 	concurrency := flags.Int("concurrency", 0, "clone: parallel blob requests")
+	singleFetch := flags.Bool("single-fetch", false, "clone: fetch the whole commit in one request")
 	branch := flags.String("branch", "", "edit: new branch to push")
 	var include, paths stringList
 	flags.Var(&include, "include", "clone: include pattern, repeatable")
@@ -65,6 +66,7 @@ func main() {
 			IncludePaths: include,
 			BatchSize:    *batchSize,
 			Concurrency:  *concurrency,
+			SingleFetch:  *singleFetch,
 		})
 	case "edit":
 		err = edit(ctx, client, res, *branch, paths)
