@@ -57,6 +57,13 @@ type CloneOptions struct {
 	// individual fetching (fetches multiple blobs concurrently).
 	// Recommended value: 4-10 depending on network conditions and server capacity.
 	Concurrency int
+
+	// DirectoriesOnly fetches only the included directories when every
+	// include pattern is a plain "dir/**" and nothing is excluded, without
+	// listing the rest of the repository. CloneResult.TotalFiles is then
+	// zero, and BatchSize and Concurrency are not used. The server must
+	// support the "tree:0" object filter.
+	DirectoriesOnly bool
 }
 
 // CloneResult contains the results of a clone operation.
@@ -155,6 +162,12 @@ func (c *httpClient) Clone(ctx context.Context, opts CloneOptions) (*CloneResult
 		"exclude_paths", opts.ExcludePaths)
 
 	// Get the commit object
+	if opts.DirectoriesOnly {
+		if dirs := scopeDirs(opts.IncludePaths, opts.ExcludePaths); len(dirs) > 0 {
+			return c.cloneDirs(ctx, opts, dirs)
+		}
+	}
+
 	commit, err := c.GetCommit(ctx, opts.Hash)
 	if err != nil {
 		return nil, fmt.Errorf("get commit %s: %w", opts.Hash.String(), err)
