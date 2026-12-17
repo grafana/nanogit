@@ -1,9 +1,9 @@
-go 1.26.6
+go 1.26.7
 
 use (
 	.
 	./cli
 	./gittest
-	./tests
 	./perf
+	./tests
 )
