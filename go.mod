@@ -15,10 +15,10 @@ require (
 require (
 	github.com/cloudflare/circl v1.6.5 // indirect
 	go.yaml.in/yaml/v3 v3.0.5 // indirect
-	golang.org/x/mod v0.43.0 // indirect
+	golang.org/x/mod v0.44.0 // indirect
 	golang.org/x/sys v0.51.0 // indirect
 	golang.org/x/text v0.45.0 // indirect
-	golang.org/x/tools v0.53.0 // indirect
+	golang.org/x/tools v0.54.0 // indirect
 )
 
 // v0.0.0 was created in 2025-11 as a semantic-release baseline tag, not a
