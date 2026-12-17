@@ -45,7 +45,7 @@
       "automerge": true
     },
     {
-      "description": "Automerge GitHub Actions digest, patch and minor updates once checks pass",
+      "description": "Group GitHub Actions digest, patch and minor updates into a single PR and automerge it once checks pass. Major updates are left out so they keep their own PR and stay manual",
       "matchManagers": [
         "github-actions"
       ],
@@ -54,6 +54,7 @@
         "patch",
         "minor"
       ],
+      "groupName": "GitHub Actions",
       "automerge": true
     },
     {
