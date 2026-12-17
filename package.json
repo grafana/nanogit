@@ -12,7 +12,7 @@
     "vue": "3.5.47"
   },
   "overrides": {
-    "vite": "6.4.6"
+    "vite": "8.4.3"
   },
   "scripts": {
     "docs:dev": "vitepress dev docs",
