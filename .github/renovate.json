@@ -41,7 +41,48 @@
       ],
       "enabled": true,
       "groupName": "golang.org/x modules",
-      "description": "Group golang.org/x updates into a single PR across all workspace modules. enabled=true also covers indirect requirements, which gomod skips by default, so cli/gittest/perf/tests are bumped together with the root"
+      "description": "Group golang.org/x updates into a single PR across all workspace modules. enabled=true also covers indirect requirements, which gomod skips by default, so cli/gittest/perf/tests are bumped together with the root. Automerged once all checks pass",
+      "automerge": true
+    },
+    {
+      "description": "Group GitHub Actions digest, patch and minor updates into a single PR and automerge it once checks pass. Major updates are left out so they keep their own PR and stay manual",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchUpdateTypes": [
+        "digest",
+        "patch",
+        "minor"
+      ],
+      "groupName": "GitHub Actions",
+      "automerge": true
+    },
+    {
+      "description": "Automerge patch and minor updates of npm dev dependencies (docs tooling) once checks pass",
+      "matchManagers": [
+        "npm"
+      ],
+      "matchDepTypes": [
+        "devDependencies"
+      ],
+      "matchUpdateTypes": [
+        "patch",
+        "minor"
+      ],
+      "automerge": true
+    },
+    {
+      "description": "Never automerge the docs build toolchain: CI runs docs:build only, which does not catch docs:dev breakage (see esbuild 0.28 / vite 6)",
+      "matchManagers": [
+        "npm"
+      ],
+      "matchPackageNames": [
+        "vite",
+        "esbuild",
+        "vitepress"
+      ],
+      "automerge": false
     }
-  ]
+  ],
+  "platformAutomerge": false
 }
