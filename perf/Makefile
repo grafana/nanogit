@@ -9,6 +9,7 @@
 .PHONY: test-perf-compare-small test-perf-compare-medium test-perf-compare-large test-perf-compare-xlarge
 .PHONY: profile-cpu profile-mem profile-all profile-compare profile-clean profile-baseline
 .PHONY: test-clone-perf test-clone-perf-subpath test-clone-perf-full
+.PHONY: test-perf-agentloop test-perf-agentloop-smoke
 
 # Default target
 help:
@@ -61,6 +62,10 @@ help:
 	@echo "  test-clone-perf     - Run clone performance tests with subpath filtering"
 	@echo "  test-clone-perf-subpath - Same as test-clone-perf (alias)"
 	@echo "  test-clone-perf-full - Run full repository clone test (requires RUN_FULL_CLONE_TEST=true)"
+	@echo ""
+	@echo "Agent Loop Benchmark (nanogit vs git CLI: clone, scoped clone, edit without checkout):"
+	@echo "  test-perf-agentloop - Run against Gitea; set PERF_TEST_LATENCY_MS, PERF_TEST_RATE_MBIT, AGENTLOOP_REPOS"
+	@echo "  test-perf-agentloop-smoke - Run every scenario once against git http-backend (no Docker)"
 	@echo ""
 	@echo "Note: All profiling targets use NANOGIT_PROFILE_MODE=true to run nanogit-only"
 
@@ -293,3 +298,16 @@ test-clone-perf-full:
 	@echo "WARNING: This will clone the entire grafana/grafana repository"
 	@echo "This may take several minutes and use significant bandwidth"
 	RUN_CLONE_PERF_TESTS=true RUN_FULL_CLONE_TEST=true go test -v -timeout 60m -run TestCloneGrafanaGrafanaFullRepository .
+
+# Agent Loop Benchmark
+# Compares nanogit with the git CLI on the steps of a coding agent's loop.
+# "code" is a snapshot of a real repository; test-perf-setup generates it.
+
+AGENTLOOP_REPOS ?= small,large,xlarge,code
+
+test-perf-agentloop:
+	@echo "Running agent loop benchmark on: $(AGENTLOOP_REPOS)"
+	RUN_PERFORMANCE_TESTS=true PERF_TEST_REPOS=$(AGENTLOOP_REPOS) go test -v -timeout 4h -run "TestAgentLoopPerformance" .
+
+test-perf-agentloop-smoke:
+	go test -v -count=1 -run "TestAgentLoopSmoke" .

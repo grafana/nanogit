@@ -100,6 +100,35 @@ go test -bench=. .
 
 See `make help` for complete target list.
 
+## Agent Loop Benchmark
+
+Compares nanogit with the git CLI on the steps a coding agent repeats: materialise a repository, then change a few files and push a branch.
+
+```bash
+make test-perf-setup             # also fetches the "code" snapshot from github.com
+make test-perf-agentloop         # all scenarios against Gitea
+make test-perf-agentloop-smoke   # every scenario once against git http-backend, no Docker
+```
+
+| Scenario | nanogit | git |
+|---|---|---|
+| `FullClone` | library defaults (repositories up to 3000 files), and `BatchSize: 50, Concurrency: 10` | `git-shallow`: `clone --depth 1` |
+| `ScopedClone1pct`, `ScopedClone10pct` | `IncludePaths` | `git-sparse`: blobless shallow clone plus sparse checkout |
+| `EditNoCheckout1`, `EditNoCheckout10` | read, `StagedWriter`, push to a new branch | `git-sparse`, and `git-persistent`: commit and push from an existing clone |
+
+Every run is a new process in an empty directory. Both clients go through a counting proxy, so each row reports wall time, HTTP requests, 401 responses, connections, bytes each way and peak RSS. Clone rows also compare the result with a `git clone` of the same commit (content, executable bit, symlinks).
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `PERF_TEST_LATENCY_MS` | `0` | Round-trip delay added by the server container |
+| `PERF_TEST_RATE_MBIT` | unlimited | Bandwidth in each direction, applied at the proxy |
+| `PERF_AGENTLOOP_RUNS` | `5` | Runs per row |
+| `AGENTLOOP_REPOS` | `small,large,xlarge,code` | Repositories to provision (make variable) |
+
+The table is logged and saved to `reports/agentloop_<timestamp>.md`; the raw runs, with per-phase timings for nanogit, go to the JSON report next to it.
+
+The latest committed results are in [AGENTLOOP_REPORT.md](AGENTLOOP_REPORT.md).
+
 ## Clone Performance Testing
 
 nanogit includes specialized performance tests for the `Clone` operation that measure real-world cloning performance against production repositories. These tests are separate from the standard performance suite because they interact with external repositories and take longer to execute.

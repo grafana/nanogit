@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 )
@@ -86,9 +87,17 @@ func main() {
 		log.Fatalf("Failed to create testdata directory: %v", err)
 	}
 
+	// Repository names given as arguments limit what is generated.
+	wanted := func(name string) bool {
+		return len(os.Args) == 1 || slices.Contains(os.Args[1:], name)
+	}
+
 	specs := GetStandardSpecs()
 
 	for _, spec := range specs {
+		if !wanted(spec.Name) {
+			continue
+		}
 		fmt.Printf("Generating %s repository...\n", spec.Name)
 
 		// Create repository directory
@@ -111,7 +120,69 @@ func main() {
 		fmt.Printf("Created %s\n", archivePath)
 	}
 
+	if wanted(snapshotName) {
+		fmt.Printf("Fetching %s snapshot of %s at %s...\n", snapshotName, snapshotURL, snapshotCommit)
+		repoDir := filepath.Join(tempDir, snapshotName+"-repo")
+		if err := generateSnapshot(repoDir); err != nil {
+			log.Fatalf("Failed to generate %s repository: %v", snapshotName, err)
+		}
+		archivePath := filepath.Join(testdataDir, snapshotName+"-repo.tar.gz")
+		if err := createArchive(repoDir, archivePath); err != nil {
+			log.Fatalf("Failed to create archive for %s: %v", snapshotName, err)
+		}
+		fmt.Printf("Created %s\n", archivePath)
+	}
+
 	fmt.Println("Test repository generation complete!")
+}
+
+// A pinned snapshot of real code: unlike the generated repositories it has
+// executables, symlinks and a deep source tree.
+const (
+	snapshotName   = "code"
+	snapshotURL    = "https://github.com/grafana/grafana.git"
+	snapshotCommit = "13b6f53abc1f7846da102852c71ef19e320bfc18"
+)
+
+// generateSnapshot builds a bare repository whose main branch is a single
+// commit holding the tree of the pinned upstream commit.
+func generateSnapshot(repoDir string) error {
+	git := func(dir string, args ...string) (string, error) {
+		cmd := exec.Command("git", args...)
+		cmd.Dir = dir
+		// Fixed identity and dates keep the snapshot commit hash stable.
+		cmd.Env = append(os.Environ(),
+			"GIT_AUTHOR_NAME=Performance Test", "GIT_AUTHOR_EMAIL=test@example.com", "GIT_AUTHOR_DATE=2025-01-01T00:00:00Z",
+			"GIT_COMMITTER_NAME=Performance Test", "GIT_COMMITTER_EMAIL=test@example.com", "GIT_COMMITTER_DATE=2025-01-01T00:00:00Z",
+		)
+		output, err := cmd.Output()
+		if err != nil {
+			return "", fmt.Errorf("git %s: %w", strings.Join(args, " "), err)
+		}
+		return strings.TrimSpace(string(output)), nil
+	}
+
+	// The shallow fetch lands in a scratch repository so the published one is complete, not shallow.
+	scratch := repoDir + "-src"
+	if _, err := git("", "init", "--quiet", "--bare", scratch); err != nil {
+		return err
+	}
+	if _, err := git(scratch, "fetch", "--quiet", "--depth", "1", snapshotURL, snapshotCommit); err != nil {
+		return err
+	}
+	commit, err := git(scratch, "commit-tree", "FETCH_HEAD^{tree}", "-m", "Snapshot of "+snapshotURL+" at "+snapshotCommit)
+	if err != nil {
+		return err
+	}
+	if _, err := git(scratch, "update-ref", "refs/heads/main", commit); err != nil {
+		return err
+	}
+
+	if _, err := git("", "init", "--quiet", "--bare", "--initial-branch=main", repoDir); err != nil {
+		return err
+	}
+	_, err = git(repoDir, "fetch", "--quiet", scratch, "refs/heads/main:refs/heads/main")
+	return err
 }
 
 func generateRepository(ctx context.Context, repoDir string, spec RepoSpec) error {

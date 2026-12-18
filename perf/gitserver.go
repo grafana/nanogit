@@ -17,9 +17,17 @@ import (
 	"time"
 
 	"github.com/testcontainers/testcontainers-go"
+	tcexec "github.com/testcontainers/testcontainers-go/exec"
 	"github.com/testcontainers/testcontainers-go/network"
 	"github.com/testcontainers/testcontainers-go/wait"
 )
+
+// giteaImage is pinned so benchmark runs are comparable over time.
+const giteaImage = "gitea/gitea:1.26"
+
+// codeSnapshotRepo is a snapshot of a real code repository, with the
+// executables and symlinks the generated repositories lack.
+const codeSnapshotRepo = "code"
 
 // GitServer represents a Gitea server instance running in a container
 // with network latency simulation for performance testing
@@ -56,7 +64,7 @@ func NewGitServer(ctx context.Context, latency time.Duration) (*GitServer, error
 
 	// Configure container request
 	req := testcontainers.ContainerRequest{
-		Image:        "gitea/gitea:latest",
+		Image:        giteaImage,
 		ExposedPorts: []string{"3000/tcp"},
 		Env: map[string]string{
 			"GITEA__database__DB_TYPE":                "sqlite3",
@@ -143,6 +151,22 @@ func (s *GitServer) configureNetworkLatency(ctx context.Context, latency time.Du
 	}
 
 	return nil
+}
+
+// GitVersion returns the version of git the server runs.
+func (s *GitServer) GitVersion(ctx context.Context) (string, error) {
+	exitCode, reader, err := s.container.Exec(ctx, []string{"git", "--version"}, tcexec.Multiplexed())
+	if err != nil {
+		return "", fmt.Errorf("run git --version: %w", err)
+	}
+	output, err := io.ReadAll(reader)
+	if err != nil {
+		return "", fmt.Errorf("read git --version output: %w", err)
+	}
+	if exitCode != 0 {
+		return "", fmt.Errorf("git --version exited with %d: %s", exitCode, output)
+	}
+	return strings.TrimSpace(string(output)), nil
 }
 
 // CreateUser creates a new user in the Gitea server
@@ -314,7 +338,7 @@ func (s *GitServer) ProvisionTestRepositories(ctx context.Context) ([]*Repositor
 
 // ProvisionSelectedRepositories extracts and mounts only the specified repositories
 func (s *GitServer) ProvisionSelectedRepositories(ctx context.Context, repoSizes []string) ([]*Repository, error) {
-	specs := GetStandardSpecs()
+	specs := append(GetStandardSpecs(), RepoSpec{Name: codeSnapshotRepo})
 	repositories := make([]*Repository, 0)
 
 	// Create a map of available specs for easy lookup
