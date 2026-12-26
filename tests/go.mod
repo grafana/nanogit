@@ -6,7 +6,7 @@ require (
 	github.com/grafana/nanogit v1.999.999 // a high version that doesn't exist. It's replaced for local dev (see directive below). This keeps renovate from bumping it when gittest's go.mod bumps its dep.
 	github.com/grafana/nanogit/gittest v0.0.0
 	github.com/onsi/ginkgo/v2 v2.39.0
-	github.com/onsi/gomega v1.47.0
+	github.com/onsi/gomega v1.47.4
 	github.com/stretchr/testify v1.12.1
 )
 
