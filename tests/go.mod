@@ -5,8 +5,8 @@ go 1.26.7
 require (
 	github.com/grafana/nanogit v1.999.999 // a high version that doesn't exist. It's replaced for local dev (see directive below). This keeps renovate from bumping it when gittest's go.mod bumps its dep.
 	github.com/grafana/nanogit/gittest v0.0.0
-	github.com/onsi/ginkgo/v2 v2.39.0
-	github.com/onsi/gomega v1.47.0
+	github.com/onsi/ginkgo/v2 v2.41.1
+	github.com/onsi/gomega v1.47.7
 	github.com/stretchr/testify v1.12.1
 )
 
@@ -34,7 +34,7 @@ require (
 	github.com/go-ole/go-ole v1.3.0 // indirect
 	github.com/go-task/slim-sprig/v3 v3.0.0 // indirect
 	github.com/google/go-cmp v0.7.0 // indirect
-	github.com/google/pprof v0.0.0-20261211224611-a146631e369a // indirect
+	github.com/google/pprof v0.0.0-20261226191747-6a9d7e0fa8d5 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/klauspost/compress v1.21.0 // indirect
 	github.com/lufia/plan9stats v0.0.0-20261101121723-be84dd9509a0 // indirect
